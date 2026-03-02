@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>S-Planner - Умный планировщик задач</title>
+
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js?v=2"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 32px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header h1 span {
+            font-size: 40px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode-btn .emoji {
+            font-size: 24px;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .mode-btn:not(.active) {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .mode-btn:not(.active):hover {
+            background: #e0e0e0;
+        }
+
+        .task-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .task-input input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .task-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .task-input button {
+            padding: 0 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .task-input button:hover {
+            background: #5a6fd6;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .filter-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #f0f0f0;
+            color: #666;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tasks-list {
+            list-style: none;
+            margin-bottom: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            animation: fadeIn 0.3s ease;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .task-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: white;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .task-checkbox.checked {
+            background: #667eea;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .task-title.completed {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .task-date {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .task-delete {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: #ff4757;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .task-delete:hover {
+            background: #ff6b81;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state .emoji {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            color: #666;
+            font-size: 14px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .clear-btn {
+            padding: 12px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+            margin-top: 15px;
+        }
+
+        .clear-btn:hover {
+            background: #ff6b81;
+        }
+
+        .back-btn {
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+            margin-top: 15px;
+        }
+
+        .back-btn:hover {
+            background: #5a6fd6;
+        }
+
+        .detail-view {
+            display: none;
+        }
+
+        .detail-view.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .list-view {
+            display: block;
+        }
+
+        .list-view.hidden {
+            display: none;
+        }
+
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .detail-header h2 {
+            color: #333;
+            font-size: 24px;
+        }
+
+        .detail-info {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .detail-info p {
+            margin-bottom: 15px;
+            color: #666;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .detail-info strong {
+            color: #333;
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .detail-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .detail-btn.complete {
+            background: #667eea;
+            color: white;
+        }
+
+        .detail-btn.complete:hover {
+            background: #5a6fd6;
+        }
+
+        .detail-btn.edit {
+            background: #ffa502;
+            color: white;
+        }
+
+        .detail-btn.edit:hover {
+            background: #ffb31a;
+        }
+
+        .detail-btn.delete {
+            background: #ff4757;
+            color: white;
+        }
+
+        .detail-btn.delete:hover {
+            background: #ff6b81;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>
+            <span>📋</span>
+            S-Planner
+        </h1>
+        <p>Умный планировщик задач</p>
+    </div>
+
+    <!-- Режимы работы -->
+    <div class="mode-selector">
+        <button class="mode-btn active" onclick="switchMode('mini')">
+            <span class="emoji">🚀</span>
+            Mini App
+        </button>
+        <button class="mode-btn" onclick="switchMode('text')">
+            <span class="emoji">📝</span>
+            Текстовый
+        </button>
+    </div>
+
+    <!-- Текстовый режим (информация) -->
+    <div id="textMode" style="display: none; text-align: center; padding: 20px;">
+        <p style="margin-bottom: 15px;">📝 Текстовый режим работает через команды в чате с ботом:</p>
+        <div style="background: #f0f0f0; border-radius: 12px; padding: 15px; text-align: left;">
+            <p><strong>/add</strong> - добавить задачу</p>
+            <p><strong>/list</strong> - активные задачи</p>
+            <p><strong>/all</strong> - все задачи</p>
+            <p><strong>/help</strong> - помощь</p>
+        </div>
+        <button class="back-btn" onclick="switchMode('mini')" style="margin-top: 20px;">
+            🔙 Вернуться в Mini App
+        </button>
+    </div>
+
+    <!-- Mini App режим -->
+    <div id="miniMode">
+        <!-- Добавление задачи -->
+        <div class="task-input">
+            <input type="text" id="taskInput" placeholder="Введите новую задачу..." onkeypress="if(event.key==='Enter') addTask()">
+            <button onclick="addTask()">➕</button>
+        </div>
+
+        <!-- Фильтры -->
+        <div class="filters">
+            <button class="filter-btn active" onclick="filterTasks('all')">Все</button>
+            <button class="filter-btn" onclick="filterTasks('active')">Активные</button>
+            <button class="filter-btn" onclick="filterTasks('completed')">Выполненные</button>
+        </div>
+
+        <!-- Список задач -->
+        <div id="listView" class="list-view">
+            <ul class="tasks-list" id="tasksList"></ul>
+
+            <!-- Статистика -->
+            <div class="stats" id="stats"></div>
+
+            <!-- Кнопка очистки -->
+            <button class="clear-btn" onclick="clearCompleted()" id="clearBtn">
+                🗑 Очистить выполненные
+            </button>
+        </div>
+
+        <!-- Детальный просмотр задачи -->
+        <div id="detailView" class="detail-view">
+            <div class="detail-header">
+                <button class="back-btn" onclick="showListView()" style="width: auto; padding: 10px 20px;">← Назад</button>
+                <h2>Детали задачи</h2>
+            </div>
+
+            <div class="detail-info" id="taskDetail"></div>
+
+            <div class="detail-actions">
+                <button class="detail-btn complete" onclick="toggleTaskComplete()" id="completeBtn">✅ Выполнено</button>
+                <button class="detail-btn edit" onclick="editTask()">✏️ Редактировать</button>
+                <button class="detail-btn delete" onclick="deleteCurrentTask()">🗑 Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        S-Planner v1.0 • Ваш личный планировщик
+    </div>
+</div>
+
+<script>
+    // Telegram Web App
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+        tg.expand();
+        tg.ready();
+        console.log('✅ Telegram Mini App запущен');
+    }
+
+    // Данные
+    let tasks = [];
+    let currentFilter = 'all';
+    let currentTaskId = null;
+
+    // Загрузка задач из localStorage
+    function loadTasks() {
+        const saved = localStorage.getItem('splanner_tasks');
+        if (saved) {
+            tasks = JSON.parse(saved);
+        } else {
+            // Примеры задач
+            tasks = [
+                { id: 1, title: 'Купить продукты', completed: false, date: new Date().toLocaleDateString() },
+                { id: 2, title: 'Сделать домашнее задание', completed: false, date: new Date().toLocaleDateString() },
+                { id: 3, title: 'Позвонить маме', completed: true, date: new Date().toLocaleDateString() }
+            ];
+        }
+        renderTasks();
+    }
+
+    // Сохранение задач
+    function saveTasks() {
+        localStorage.setItem('splanner_tasks', JSON.stringify(tasks));
+    }
+
+    // Добавление задачи
+    function addTask() {
+        const input = document.getElementById('taskInput');
+        const title = input.value.trim();
+
+        if (title) {
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                completed: false,
+                date: new Date().toLocaleDateString()
+            };
+
+            tasks.push(newTask);
+            saveTasks();
+            input.value = '';
+            renderTasks();
+
+            // Отправляем в Telegram если нужно
+            if (tg) {
+                tg.sendData(JSON.stringify({ action: 'add', task: newTask }));
+            }
+        }
+    }
+
+    // Переключение статуса задачи
+    function toggleTask(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            task.completed = !task.completed;
+            saveTasks();
+            renderTasks();
+        }
+    }
+
+    // Удаление задачи
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();
+        renderTasks();
+
+        if (currentTaskId === id) {
+            showListView();
+        }
+    }
+
+    // Фильтрация задач
+    function filterTasks(filter) {
+        currentFilter = filter;
+
+        // Обновляем активную кнопку
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        renderTasks();
+    }
+
+    // Очистка выполненных задач
+    function clearCompleted() {
+        tasks = tasks.filter(t => !t.completed);
+        saveTasks();
+        renderTasks();
+    }
+
+    // Отображение задач
+    function renderTasks() {
+        const list = document.getElementById('tasksList');
+        const stats = document.getElementById('stats');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Фильтрация
+        let filteredTasks = tasks;
+        if (currentFilter === 'active') {
+            filteredTasks = tasks.filter(t => !t.completed);
+        } else if (currentFilter === 'completed') {
+            filteredTasks = tasks.filter(t => t.completed);
+        }
+
+        // Рендеринг списка
+        if (filteredTasks.length === 0) {
+            list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="emoji">📭</div>
+                        <p>Нет задач</p>
+                    </div>
+                `;
+        } else {
+            list.innerHTML = filteredTasks.map(task => `
+                    <li class="task-item" onclick="showTaskDetail(${task.id})">
+                        <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation(); toggleTask(${task.id})">
+                            ${task.completed ? '✓' : ''}
+                        </div>
+                        <div class="task-content">
+                            <div class="task-title ${task.completed ? 'completed' : ''}">${task.title}</div>
+                            <div class="task-date">${task.date}</div>
+                        </div>
+                        <button class="task-delete" onclick="event.stopPropagation(); deleteTask(${task.id})">✕</button>
+                    </li>
+                `).join('');
+        }
+
+        // Статистика
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        const active = total - completed;
+
+        stats.innerHTML = `
+                <span>✅ Выполнено: ${completed}</span>
+                <span>⏳ Активно: ${active}</span>
+                <span>📋 Всего: ${total}</span>
+            `;
+
+        // Показываем/скрываем кнопку очистки
+        clearBtn.style.display = completed > 0 ? 'block' : 'none';
+    }
+
+    // Показать детали задачи
+    function showTaskDetail(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            currentTaskId = id;
+
+            document.getElementById('listView').classList.add('hidden');
+            document.getElementById('detailView').classList.add('active');
+
+            const detail = document.getElementById('taskDetail');
+            detail.innerHTML = `
+                    <p><strong>📝 Текст:</strong> ${task.title}</p>
+                    <p><strong>📊 Статус:</strong> ${task.completed ? '✅ Выполнена' : '⏳ В процессе'}</p>
+                    <p><strong>🆔 ID:</strong> ${task.id}</p>
+                    <p><strong>📅 Создана:</strong> ${task.date}</p>
+                `;
+
+            const completeBtn = document.getElementById('completeBtn');
+            completeBtn.textContent = task.completed ? '↩️ Вернуть в активные' : '✅ Выполнено';
+        }
+    }
+
+    // Показать список задач
+    function showListView() {
+        document.getElementById('listView').classList.remove('hidden');
+        document.getElementById('detailView').classList.remove('active');
+        currentTaskId = null;
+    }
+
+    // Переключить статус текущей задачи
+    function toggleTaskComplete() {
+        if (currentTaskId) {
+            toggleTask(currentTaskId);
+            showTaskDetail(currentTaskId);
+        }
+    }
+
+    // Редактировать текущую задачу
+    function editTask() {
+        const newTitle = prompt('Введите новый текст задачи:');
+        if (newTitle && newTitle.trim()) {
+            const task = tasks.find(t => t.id === currentTaskId);
+            if (task) {
+                task.title = newTitle.trim();
+                saveTasks();
+                showTaskDetail(currentTaskId);
+            }
+        }
+    }
+
+    // Удалить текущую задачу
+    function deleteCurrentTask() {
+        if (confirm('Удалить задачу?')) {
+            deleteTask(currentTaskId);
+        }
+    }
+
+    // Переключение режимов
+    function switchMode(mode) {
+        const miniMode = document.getElementById('miniMode');
+        const textMode = document.getElementById('textMode');
+        const btns = document.querySelectorAll('.mode-btn');
+
+        btns.forEach(btn => btn.classList.remove('active'));
+
+        if (mode === 'mini') {
+            miniMode.style.display = 'block';
+            textMode.style.display = 'none';
+            btns[0].classList.add('active');
+        } else {
+            miniMode.style.display = 'none';
+            textMode.style.display = 'block';
+            btns[1].classList.add('active');
+        }
+    }
+
+    // Инициализация
+    loadTasks();
+
+    // Отправка данных в Telegram при закрытии
+    window.addEventListener('beforeunload', () => {
+        if (tg) {
+            tg.sendData(JSON.stringify({ action: 'close', tasks: tasks }));
+        }
+    });
+</script>
+</body>
+</html>
