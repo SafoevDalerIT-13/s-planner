@@ -3,328 +3,336 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>S-Planner - Умный планировщик задач</title>
-
+    <title>S-Planner - Планировщик задач</title>
+    
     <!-- Telegram Web App SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js?v=2"></script>
-
+    
     <style>
+        :root {
+            --bg:        #fafcff;
+            --surface:   #ffffff;
+            --text:      #0a0a0a;
+            --text-sec:  #6f7882;
+            --accent:    #0077ff;
+            --accent-h:  #0062d1;
+            --border:    #e5e8ed;
+            --danger:    #ff2e44;
+            --radius-m:  16px;
+            --radius-s:  12px;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: var(--bg);
+            color: var(--text);
             min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
+            padding: 16px;
+            font-size: 15px;
+            line-height: 1.4;
         }
 
         .container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            width: 100%;
-            max-width: 500px;
-            padding: 30px;
-            animation: slideUp 0.5s ease;
-        }
-
-        @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            max-width: 480px;
+            margin: 0 auto;
         }
 
         .header {
+            padding: 20px 0 28px;
             text-align: center;
-            margin-bottom: 30px;
         }
 
         .header h1 {
-            color: #667eea;
-            font-size: 32px;
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .header h1 span {
-            font-size: 40px;
+            font-size: 27px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
         }
 
         .header p {
-            color: #666;
-            font-size: 16px;
+            margin-top: 4px;
+            color: var(--text-sec);
+            font-size: 15px;
         }
 
+        /* Переключатель режимов */
         .mode-selector {
             display: flex;
-            gap: 15px;
-            margin-bottom: 30px;
+            background: var(--surface);
+            border-radius: var(--radius-m);
+            padding: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
         }
 
         .mode-btn {
             flex: 1;
-            padding: 15px;
+            padding: 11px 0;
             border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
+            background: transparent;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-sec);
+            border-radius: calc(var(--radius-m) - 4px);
             cursor: pointer;
-            transition: all 0.3s;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .mode-btn .emoji {
-            font-size: 24px;
+            transition: 0.18s;
         }
 
         .mode-btn.active {
-            background: #667eea;
+            background: var(--accent);
             color: white;
-            transform: scale(1.05);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .mode-btn:not(.active) {
-            background: #f0f0f0;
-            color: #666;
-        }
-
-        .mode-btn:not(.active):hover {
-            background: #e0e0e0;
+            font-weight: 600;
         }
 
         .task-input {
             display: flex;
-            gap: 10px;
-            margin-bottom: 30px;
+            gap: 8px;
+            margin-bottom: 20px;
         }
 
         .task-input input {
             flex: 1;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 12px;
+            padding: 13px 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-m);
             font-size: 16px;
-            transition: border-color 0.3s;
+            background: white;
         }
 
         .task-input input:focus {
+            border-color: var(--accent);
             outline: none;
-            border-color: #667eea;
         }
 
+        /* Кнопка "Добавить" в поле ввода */
         .task-input button {
-            padding: 0 25px;
-            background: #667eea;
+            min-width: 88px;
+            padding: 0 18px;
+            background: var(--accent);
             color: white;
             border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
+            border-radius: var(--radius-m);
+            font-size: 15px;
+            font-weight: 500;
             cursor: pointer;
-            transition: background 0.3s;
         }
 
-        .task-input button:hover {
-            background: #5a6fd6;
-        }
-
+        /* Кнопки фильтров */
         .filters {
             display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
+            gap: 8px;
+            margin-bottom: 16px;
         }
 
         .filter-btn {
             flex: 1;
-            padding: 10px;
-            border: none;
-            border-radius: 8px;
-            background: #f0f0f0;
-            color: #666;
+            padding: 9px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-s);
+            color: var(--text-sec);
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 500;
             cursor: pointer;
-            transition: all 0.3s;
         }
 
         .filter-btn.active {
-            background: #667eea;
+            background: var(--accent);
             color: white;
+            border-color: var(--accent);
         }
 
         .tasks-list {
             list-style: none;
-            margin-bottom: 20px;
-            max-height: 400px;
-            overflow-y: auto;
         }
 
         .task-item {
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 12px;
-            margin-bottom: 10px;
-            animation: fadeIn 0.3s ease;
+            padding: 14px 16px;
+            background: var(--surface);
+            border-radius: var(--radius-m);
+            margin-bottom: 12px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.1s ease;
         }
 
-        .task-item:hover {
-            transform: translateX(5px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        .task-item:active {
+            transform: scale(0.98);
         }
 
         .task-checkbox {
             width: 24px;
             height: 24px;
-            border: 2px solid #667eea;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
             color: white;
-            font-size: 16px;
-            transition: all 0.2s;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
         }
 
         .task-checkbox.checked {
-            background: #667eea;
+            background: var(--accent);
         }
 
         .task-content {
             flex: 1;
+            overflow: hidden;
         }
 
         .task-title {
             font-size: 16px;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .task-title.completed {
             text-decoration: line-through;
-            color: #999;
+            color: var(--text-sec);
         }
 
         .task-date {
-            font-size: 12px;
-            color: #999;
+            font-size: 13px;
+            color: var(--text-sec);
+            margin-top: 3px;
         }
 
+        /* Кнопка удаления отдельной задачи */
         .task-delete {
-            width: 32px;
-            height: 32px;
+            background: none;
             border: none;
-            border-radius: 8px;
-            background: #ff4757;
-            color: white;
-            font-size: 18px;
+            color: var(--text-sec);
+            font-size: 22px;
+            line-height: 1;
             cursor: pointer;
-            transition: background 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            padding: 4px;
+            opacity: 0.6;
         }
 
         .task-delete:hover {
-            background: #ff6b81;
+            color: var(--danger);
+            opacity: 1;
         }
 
         .empty-state {
+            padding: 80px 20px;
             text-align: center;
-            padding: 40px 20px;
-            color: #999;
-        }
-
-        .empty-state .emoji {
-            font-size: 48px;
-            margin-bottom: 15px;
-        }
-
-        .empty-state p {
+            color: var(--text-sec);
             font-size: 16px;
         }
 
         .stats {
             display: flex;
             justify-content: space-between;
-            color: #666;
+            padding: 14px 16px;
+            background: var(--surface);
+            border-radius: var(--radius-m);
             font-size: 14px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 12px;
-            margin-top: 20px;
+            color: var(--text-sec);
+            margin: 16px 0;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
         }
 
+        /* Кнопка "Удалить выполненные" */
         .clear-btn {
-            padding: 12px;
-            background: #ff4757;
+            width: 100%;
+            padding: 14px;
+            background: var(--danger);
             color: white;
             border: none;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
+            border-radius: var(--radius-m);
+            font-size: 15px;
+            font-weight: 500;
             cursor: pointer;
-            width: 100%;
-            transition: background 0.3s;
-            margin-top: 15px;
         }
 
-        .clear-btn:hover {
-            background: #ff6b81;
-        }
-
+        /* Кнопка "Назад" в детальном просмотре */
         .back-btn {
-            padding: 12px;
-            background: #667eea;
+            padding: 13px;
+            background: var(--accent);
             color: white;
             border: none;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
+            border-radius: var(--radius-s);
+            font-size: 15px;
+            font-weight: 500;
             cursor: pointer;
-            width: 100%;
-            transition: background 0.3s;
-            margin-top: 15px;
         }
 
-        .back-btn:hover {
-            background: #5a6fd6;
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .detail-header h2 {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .detail-info {
+            background: var(--surface);
+            border-radius: var(--radius-m);
+            padding: 20px;
+            font-size: 15px;
+            line-height: 1.5;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .detail-info p {
+            margin-bottom: 12px;
+        }
+
+        .detail-info p:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-info strong {
+            color: var(--text);
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        /* Кнопки действий в деталях задачи */
+        .detail-btn {
+            padding: 13px;
+            border: none;
+            border-radius: var(--radius-s);
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .detail-btn.complete {
+            background: var(--accent);
+            color: white;
+        }
+
+        .detail-btn.edit {
+            background: #ffaa00;
+            color: white;
+        }
+
+        .detail-btn.delete {
+            background: var(--danger);
+            color: white;
         }
 
         .detail-view {
@@ -333,7 +341,7 @@
 
         .detail-view.active {
             display: block;
-            animation: fadeIn 0.3s ease;
+            animation: fadeIn 0.2s ease;
         }
 
         .list-view {
@@ -344,298 +352,249 @@
             display: none;
         }
 
-        .detail-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 30px;
+        .text-mode {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
         }
 
-        .detail-header h2 {
-            color: #333;
-            font-size: 24px;
+        .text-mode.active {
+            display: block;
         }
 
-        .detail-info {
-            background: #f8f9fa;
-            border-radius: 16px;
-            padding: 20px;
-            margin-bottom: 20px;
+        .text-mode-card {
+            background: var(--surface);
+            border-radius: var(--radius-m);
+            padding: 24px;
+            margin-top: 16px;
+            text-align: left;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
 
-        .detail-info p {
-            margin-bottom: 15px;
-            color: #666;
-            font-size: 16px;
-            line-height: 1.6;
+        .text-mode-card p {
+            margin-bottom: 12px;
+            color: var(--text-sec);
         }
 
-        .detail-info strong {
-            color: #333;
+        .text-mode-card p strong {
+            color: var(--text);
         }
 
-        .detail-actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        .detail-btn {
-            flex: 1;
-            padding: 15px;
-            border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .detail-btn.complete {
-            background: #667eea;
-            color: white;
-        }
-
-        .detail-btn.complete:hover {
-            background: #5a6fd6;
-        }
-
-        .detail-btn.edit {
-            background: #ffa502;
-            color: white;
-        }
-
-        .detail-btn.edit:hover {
-            background: #ffb31a;
-        }
-
-        .detail-btn.delete {
-            background: #ff4757;
-            color: white;
-        }
-
-        .detail-btn.delete:hover {
-            background: #ff6b81;
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .footer {
+            margin-top: 40px;
             text-align: center;
-            margin-top: 20px;
-            color: #999;
-            font-size: 12px;
+            color: var(--text-sec);
+            font-size: 13px;
         }
     </style>
 </head>
 <body>
-<div class="container">
-    <div class="header">
-        <h1>
-            <span>📋</span>
-            S-Planner
-        </h1>
-        <p>Умный планировщик задач</p>
-    </div>
-
-    <!-- Режимы работы -->
-    <div class="mode-selector">
-        <button class="mode-btn active" onclick="switchMode('mini')">
-            <span class="emoji">🚀</span>
-            Mini App
-        </button>
-        <button class="mode-btn" onclick="switchMode('text')">
-            <span class="emoji">📝</span>
-            Текстовый
-        </button>
-    </div>
-
-    <!-- Текстовый режим (информация) -->
-    <div id="textMode" style="display: none; text-align: center; padding: 20px;">
-        <p style="margin-bottom: 15px;">📝 Текстовый режим работает через команды в чате с ботом:</p>
-        <div style="background: #f0f0f0; border-radius: 12px; padding: 15px; text-align: left;">
-            <p><strong>/add</strong> - добавить задачу</p>
-            <p><strong>/list</strong> - активные задачи</p>
-            <p><strong>/all</strong> - все задачи</p>
-            <p><strong>/help</strong> - помощь</p>
-        </div>
-        <button class="back-btn" onclick="switchMode('mini')" style="margin-top: 20px;">
-            🔙 Вернуться в Mini App
-        </button>
-    </div>
-
-    <!-- Mini App режим -->
-    <div id="miniMode">
-        <!-- Добавление задачи -->
-        <div class="task-input">
-            <input type="text" id="taskInput" placeholder="Введите новую задачу..." onkeypress="if(event.key==='Enter') addTask()">
-            <button onclick="addTask()">➕</button>
+    <div class="container">
+        <div class="header">
+            <h1>S-Planner</h1>
+            <p>Планировщик задач</p>
         </div>
 
-        <!-- Фильтры -->
-        <div class="filters">
-            <button class="filter-btn active" onclick="filterTasks('all')">Все</button>
-            <button class="filter-btn" onclick="filterTasks('active')">Активные</button>
-            <button class="filter-btn" onclick="filterTasks('completed')">Выполненные</button>
+        <!-- Переключатель режимов -->
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="switchMode('mini')">Mini App</button>
+            <button class="mode-btn" onclick="switchMode('text')">Через команды</button>
         </div>
 
-        <!-- Список задач -->
-        <div id="listView" class="list-view">
-            <ul class="tasks-list" id="tasksList"></ul>
-
-            <!-- Статистика -->
-            <div class="stats" id="stats"></div>
-
-            <!-- Кнопка очистки -->
-            <button class="clear-btn" onclick="clearCompleted()" id="clearBtn">
-                🗑 Очистить выполненные
-            </button>
+        <!-- Текстовый режим -->
+        <div id="textMode" class="text-mode">
+            <div class="text-mode-card">
+                <p><strong>Работа через команды в чате:</strong></p>
+                <p>• /add - добавить задачу</p>
+                <p>• /list - активные задачи</p>
+                <p>• /all - все задачи</p>
+                <p>• /help - справка</p>
+                <p style="margin-top: 16px; color: var(--accent);">Вернитесь в чат с ботом для работы</p>
+            </div>
+            <button class="back-btn" onclick="switchMode('mini')" style="margin-top: 20px;">Вернуться в Mini App</button>
         </div>
 
-        <!-- Детальный просмотр задачи -->
-        <div id="detailView" class="detail-view">
-            <div class="detail-header">
-                <button class="back-btn" onclick="showListView()" style="width: auto; padding: 10px 20px;">← Назад</button>
-                <h2>Детали задачи</h2>
+        <!-- Mini App режим -->
+        <div id="miniMode">
+            <!-- Добавление задачи -->
+            <div class="task-input">
+                <input type="text" id="taskInput" placeholder="Новая задача..." onkeypress="if(event.key==='Enter') addTask()">
+                <button onclick="addTask()">Добавить</button>
             </div>
 
-            <div class="detail-info" id="taskDetail"></div>
-
-            <div class="detail-actions">
-                <button class="detail-btn complete" onclick="toggleTaskComplete()" id="completeBtn">✅ Выполнено</button>
-                <button class="detail-btn edit" onclick="editTask()">✏️ Редактировать</button>
-                <button class="detail-btn delete" onclick="deleteCurrentTask()">🗑 Удалить</button>
+            <!-- Фильтры -->
+            <div class="filters">
+                <button class="filter-btn active" onclick="filterTasks('all')">Все</button>
+                <button class="filter-btn" onclick="filterTasks('active')">Активные</button>
+                <button class="filter-btn" onclick="filterTasks('completed')">Выполненные</button>
             </div>
+
+            <!-- Список задач -->
+            <div id="listView" class="list-view">
+                <ul class="tasks-list" id="tasksList"></ul>
+                
+                <!-- Статистика -->
+                <div class="stats" id="stats"></div>
+                
+                <!-- Кнопка очистки -->
+                <button class="clear-btn" onclick="clearCompleted()" id="clearBtn">
+                    Удалить выполненные
+                </button>
+            </div>
+
+            <!-- Детальный просмотр задачи -->
+            <div id="detailView" class="detail-view">
+                <div class="detail-header">
+                    <button class="back-btn" onclick="showListView()">Назад</button>
+                    <h2>Детали задачи</h2>
+                </div>
+                
+                <div class="detail-info" id="taskDetail"></div>
+                
+                <div class="detail-actions">
+                    <button class="detail-btn complete" onclick="toggleTaskComplete()" id="completeBtn">Выполнено</button>
+                    <button class="detail-btn edit" onclick="editTask()">Изменить</button>
+                    <button class="detail-btn delete" onclick="deleteCurrentTask()">Удалить</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            S-Planner • Ваш планировщик задач
         </div>
     </div>
 
-    <div class="footer">
-        S-Planner v1.0 • Ваш личный планировщик
-    </div>
-</div>
-
-<script>
-    // Telegram Web App
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-        tg.expand();
-        tg.ready();
-        console.log('✅ Telegram Mini App запущен');
-    }
-
-    // Данные
-    let tasks = [];
-    let currentFilter = 'all';
-    let currentTaskId = null;
-
-    // Загрузка задач из localStorage
-    function loadTasks() {
-        const saved = localStorage.getItem('splanner_tasks');
-        if (saved) {
-            tasks = JSON.parse(saved);
-        } else {
-            // Примеры задач
-            tasks = [
-                { id: 1, title: 'Купить продукты', completed: false, date: new Date().toLocaleDateString() },
-                { id: 2, title: 'Сделать домашнее задание', completed: false, date: new Date().toLocaleDateString() },
-                { id: 3, title: 'Позвонить маме', completed: true, date: new Date().toLocaleDateString() }
-            ];
+    <script>
+        // Telegram Web App
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.expand();
+            tg.ready();
+            tg.setHeaderColor('#fafcff');
+            tg.setBackgroundColor('#fafcff');
         }
-        renderTasks();
-    }
 
-    // Сохранение задач
-    function saveTasks() {
-        localStorage.setItem('splanner_tasks', JSON.stringify(tasks));
-    }
+        // Данные
+        let tasks = [];
+        let currentFilter = 'all';
+        let currentTaskId = null;
 
-    // Добавление задачи
-    function addTask() {
-        const input = document.getElementById('taskInput');
-        const title = input.value.trim();
-
-        if (title) {
-            const newTask = {
-                id: Date.now(),
-                title: title,
-                completed: false,
-                date: new Date().toLocaleDateString()
-            };
-
-            tasks.push(newTask);
-            saveTasks();
-            input.value = '';
+        // Загрузка задач из localStorage
+        function loadTasks() {
+            const saved = localStorage.getItem('splanner_tasks');
+            if (saved) {
+                tasks = JSON.parse(saved);
+            } else {
+                tasks = [
+                    { id: 1, title: 'Купить продукты', completed: false, date: new Date().toLocaleDateString() },
+                    { id: 2, title: 'Сделать домашнее задание', completed: false, date: new Date().toLocaleDateString() },
+                    { id: 3, title: 'Позвонить маме', completed: true, date: new Date().toLocaleDateString() }
+                ];
+            }
             renderTasks();
+        }
 
-            // Отправляем в Telegram если нужно
-            if (tg) {
-                tg.sendData(JSON.stringify({ action: 'add', task: newTask }));
+        // Сохранение задач
+        function saveTasks() {
+            localStorage.setItem('splanner_tasks', JSON.stringify(tasks));
+        }
+
+        // Добавление задачи
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const title = input.value.trim();
+            
+            if (title) {
+                const newTask = {
+                    id: Date.now(),
+                    title: title,
+                    completed: false,
+                    date: new Date().toLocaleDateString()
+                };
+                
+                tasks.push(newTask);
+                saveTasks();
+                input.value = '';
+                renderTasks();
+                
+                if (tg) {
+                    tg.sendData(JSON.stringify({ action: 'add', task: newTask }));
+                }
             }
         }
-    }
 
-    // Переключение статуса задачи
-    function toggleTask(id) {
-        const task = tasks.find(t => t.id === id);
-        if (task) {
-            task.completed = !task.completed;
+        // Переключение статуса задачи
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        // Удаление задачи
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderTasks();
+            
+            if (currentTaskId === id) {
+                showListView();
+            }
+        }
+
+        // Фильтрация задач
+        function filterTasks(filter) {
+            currentFilter = filter;
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            renderTasks();
+        }
+
+        // Очистка выполненных задач
+        function clearCompleted() {
+            tasks = tasks.filter(t => !t.completed);
             saveTasks();
             renderTasks();
         }
-    }
 
-    // Удаление задачи
-    function deleteTask(id) {
-        tasks = tasks.filter(t => t.id !== id);
-        saveTasks();
-        renderTasks();
-
-        if (currentTaskId === id) {
-            showListView();
-        }
-    }
-
-    // Фильтрация задач
-    function filterTasks(filter) {
-        currentFilter = filter;
-
-        // Обновляем активную кнопку
-        document.querySelectorAll('.filter-btn').forEach(btn => {
-            btn.classList.remove('active');
-        });
-        event.target.classList.add('active');
-
-        renderTasks();
-    }
-
-    // Очистка выполненных задач
-    function clearCompleted() {
-        tasks = tasks.filter(t => !t.completed);
-        saveTasks();
-        renderTasks();
-    }
-
-    // Отображение задач
-    function renderTasks() {
-        const list = document.getElementById('tasksList');
-        const stats = document.getElementById('stats');
-        const clearBtn = document.getElementById('clearBtn');
-
-        // Фильтрация
-        let filteredTasks = tasks;
-        if (currentFilter === 'active') {
-            filteredTasks = tasks.filter(t => !t.completed);
-        } else if (currentFilter === 'completed') {
-            filteredTasks = tasks.filter(t => t.completed);
-        }
-
-        // Рендеринг списка
-        if (filteredTasks.length === 0) {
-            list.innerHTML = `
+        // Отображение задач
+        function renderTasks() {
+            const list = document.getElementById('tasksList');
+            const stats = document.getElementById('stats');
+            const clearBtn = document.getElementById('clearBtn');
+            
+            let filteredTasks = tasks;
+            if (currentFilter === 'active') {
+                filteredTasks = tasks.filter(t => !t.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTasks = tasks.filter(t => t.completed);
+            }
+            
+            if (filteredTasks.length === 0) {
+                list.innerHTML = `
                     <div class="empty-state">
-                        <div class="emoji">📭</div>
-                        <p>Нет задач</p>
+                        Нет задач
                     </div>
                 `;
-        } else {
-            list.innerHTML = filteredTasks.map(task => `
+            } else {
+                list.innerHTML = filteredTasks.map(task => `
                     <li class="task-item" onclick="showTaskDetail(${task.id})">
                         <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation(); toggleTask(${task.id})">
                             ${task.completed ? '✓' : ''}
@@ -644,111 +603,109 @@
                             <div class="task-title ${task.completed ? 'completed' : ''}">${task.title}</div>
                             <div class="task-date">${task.date}</div>
                         </div>
-                        <button class="task-delete" onclick="event.stopPropagation(); deleteTask(${task.id})">✕</button>
+                        <button class="task-delete" onclick="event.stopPropagation(); deleteTask(${task.id})">×</button>
                     </li>
                 `).join('');
-        }
-
-        // Статистика
-        const total = tasks.length;
-        const completed = tasks.filter(t => t.completed).length;
-        const active = total - completed;
-
-        stats.innerHTML = `
-                <span>✅ Выполнено: ${completed}</span>
-                <span>⏳ Активно: ${active}</span>
-                <span>📋 Всего: ${total}</span>
+            }
+            
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const active = total - completed;
+            
+            stats.innerHTML = `
+                <span>Выполнено: ${completed}</span>
+                <span>Активно: ${active}</span>
+                <span>Всего: ${total}</span>
             `;
-
-        // Показываем/скрываем кнопку очистки
-        clearBtn.style.display = completed > 0 ? 'block' : 'none';
-    }
-
-    // Показать детали задачи
-    function showTaskDetail(id) {
-        const task = tasks.find(t => t.id === id);
-        if (task) {
-            currentTaskId = id;
-
-            document.getElementById('listView').classList.add('hidden');
-            document.getElementById('detailView').classList.add('active');
-
-            const detail = document.getElementById('taskDetail');
-            detail.innerHTML = `
-                    <p><strong>📝 Текст:</strong> ${task.title}</p>
-                    <p><strong>📊 Статус:</strong> ${task.completed ? '✅ Выполнена' : '⏳ В процессе'}</p>
-                    <p><strong>🆔 ID:</strong> ${task.id}</p>
-                    <p><strong>📅 Создана:</strong> ${task.date}</p>
-                `;
-
-            const completeBtn = document.getElementById('completeBtn');
-            completeBtn.textContent = task.completed ? '↩️ Вернуть в активные' : '✅ Выполнено';
+            
+            clearBtn.style.display = completed > 0 ? 'block' : 'none';
         }
-    }
 
-    // Показать список задач
-    function showListView() {
-        document.getElementById('listView').classList.remove('hidden');
-        document.getElementById('detailView').classList.remove('active');
-        currentTaskId = null;
-    }
-
-    // Переключить статус текущей задачи
-    function toggleTaskComplete() {
-        if (currentTaskId) {
-            toggleTask(currentTaskId);
-            showTaskDetail(currentTaskId);
-        }
-    }
-
-    // Редактировать текущую задачу
-    function editTask() {
-        const newTitle = prompt('Введите новый текст задачи:');
-        if (newTitle && newTitle.trim()) {
-            const task = tasks.find(t => t.id === currentTaskId);
+        // Показать детали задачи
+        function showTaskDetail(id) {
+            const task = tasks.find(t => t.id === id);
             if (task) {
-                task.title = newTitle.trim();
-                saveTasks();
+                currentTaskId = id;
+                
+                document.getElementById('listView').classList.add('hidden');
+                document.getElementById('detailView').classList.add('active');
+                
+                const detail = document.getElementById('taskDetail');
+                detail.innerHTML = `
+                    <p><strong>Текст:</strong> ${task.title}</p>
+                    <p><strong>Статус:</strong> ${task.completed ? 'Выполнена' : 'В процессе'}</p>
+                    <p><strong>ID:</strong> ${task.id}</p>
+                    <p><strong>Создана:</strong> ${task.date}</p>
+                `;
+                
+                const completeBtn = document.getElementById('completeBtn');
+                completeBtn.textContent = task.completed ? 'Вернуть' : 'Выполнено';
+            }
+        }
+
+        // Показать список задач
+        function showListView() {
+            document.getElementById('listView').classList.remove('hidden');
+            document.getElementById('detailView').classList.remove('active');
+            currentTaskId = null;
+        }
+
+        // Переключить статус текущей задачи
+        function toggleTaskComplete() {
+            if (currentTaskId) {
+                toggleTask(currentTaskId);
                 showTaskDetail(currentTaskId);
             }
         }
-    }
 
-    // Удалить текущую задачу
-    function deleteCurrentTask() {
-        if (confirm('Удалить задачу?')) {
-            deleteTask(currentTaskId);
+        // Редактировать текущую задачу
+        function editTask() {
+            const newTitle = prompt('Введите новый текст задачи:');
+            if (newTitle && newTitle.trim()) {
+                const task = tasks.find(t => t.id === currentTaskId);
+                if (task) {
+                    task.title = newTitle.trim();
+                    saveTasks();
+                    showTaskDetail(currentTaskId);
+                }
+            }
         }
-    }
 
-    // Переключение режимов
-    function switchMode(mode) {
-        const miniMode = document.getElementById('miniMode');
-        const textMode = document.getElementById('textMode');
-        const btns = document.querySelectorAll('.mode-btn');
-
-        btns.forEach(btn => btn.classList.remove('active'));
-
-        if (mode === 'mini') {
-            miniMode.style.display = 'block';
-            textMode.style.display = 'none';
-            btns[0].classList.add('active');
-        } else {
-            miniMode.style.display = 'none';
-            textMode.style.display = 'block';
-            btns[1].classList.add('active');
+        // Удалить текущую задачу
+        function deleteCurrentTask() {
+            if (confirm('Удалить задачу?')) {
+                deleteTask(currentTaskId);
+            }
         }
-    }
 
-    // Инициализация
-    loadTasks();
-
-    // Отправка данных в Telegram при закрытии
-    window.addEventListener('beforeunload', () => {
-        if (tg) {
-            tg.sendData(JSON.stringify({ action: 'close', tasks: tasks }));
+        // Переключение режимов
+        function switchMode(mode) {
+            const miniMode = document.getElementById('miniMode');
+            const textMode = document.getElementById('textMode');
+            const btns = document.querySelectorAll('.mode-btn');
+            
+            btns.forEach(btn => btn.classList.remove('active'));
+            
+            if (mode === 'mini') {
+                miniMode.style.display = 'block';
+                textMode.classList.remove('active');
+                btns[0].classList.add('active');
+            } else {
+                miniMode.style.display = 'none';
+                textMode.classList.add('active');
+                btns[1].classList.add('active');
+            }
         }
-    });
-</script>
+
+        // Инициализация
+        loadTasks();
+
+        // Отправка данных в Telegram при закрытии
+        window.addEventListener('beforeunload', () => {
+            if (tg) {
+                tg.sendData(JSON.stringify({ action: 'close', tasks: tasks }));
+            }
+        });
+    </script>
 </body>
 </html>
