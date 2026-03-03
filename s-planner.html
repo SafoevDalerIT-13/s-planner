@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>S-Planner - Планировщик задач</title>
-    
+
     <!-- Telegram Web App SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js?v=2"></script>
-    
+
     <style>
         :root {
             --bg:        #fafcff;
@@ -400,201 +400,198 @@
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>S-Planner</h1>
-            <p>Планировщик задач</p>
+<div class="container">
+    <div class="header">
+        <h1>S-Planner</h1>
+        <p>Планировщик задач</p>
+    </div>
+
+    <!-- Переключатель режимов -->
+    <div class="mode-selector">
+        <button class="mode-btn active" onclick="switchMode('mini')">Mini App</button>
+        <button class="mode-btn" onclick="switchMode('text')">Через команды</button>
+    </div>
+
+    <!-- Текстовый режим -->
+    <div id="textMode" class="text-mode">
+        <div class="text-mode-card">
+            <p><strong>Работа через команды в чате:</strong></p>
+            <p>• /add - добавить задачу</p>
+            <p>• /list - активные задачи</p>
+            <p>• /all - все задачи</p>
+            <p>• /help - справка</p>
+            <p style="margin-top: 16px; color: var(--accent);">Вернитесь в чат с ботом для работы</p>
+        </div>
+        <button class="back-btn" onclick="switchMode('mini')" style="margin-top: 20px;">Вернуться в Mini App</button>
+    </div>
+
+    <!-- Mini App режим -->
+    <div id="miniMode">
+        <!-- Добавление задачи -->
+        <div class="task-input">
+            <input type="text" id="taskInput" placeholder="Новая задача..." onkeypress="if(event.key==='Enter') addTask()">
+            <button onclick="addTask()">Добавить</button>
         </div>
 
-        <!-- Переключатель режимов -->
-        <div class="mode-selector">
-            <button class="mode-btn active" onclick="switchMode('mini')">Mini App</button>
-            <button class="mode-btn" onclick="switchMode('text')">Через команды</button>
+        <!-- Фильтры -->
+        <div class="filters">
+            <button class="filter-btn active" onclick="filterTasks('all')">Все</button>
+            <button class="filter-btn" onclick="filterTasks('active')">Активные</button>
+            <button class="filter-btn" onclick="filterTasks('completed')">Выполненные</button>
         </div>
 
-        <!-- Текстовый режим -->
-        <div id="textMode" class="text-mode">
-            <div class="text-mode-card">
-                <p><strong>Работа через команды в чате:</strong></p>
-                <p>• /add - добавить задачу</p>
-                <p>• /list - активные задачи</p>
-                <p>• /all - все задачи</p>
-                <p>• /help - справка</p>
-                <p style="margin-top: 16px; color: var(--accent);">Вернитесь в чат с ботом для работы</p>
-            </div>
-            <button class="back-btn" onclick="switchMode('mini')" style="margin-top: 20px;">Вернуться в Mini App</button>
+        <!-- Список задач -->
+        <div id="listView" class="list-view">
+            <ul class="tasks-list" id="tasksList"></ul>
+
+            <!-- Статистика -->
+            <div class="stats" id="stats"></div>
+
+            <!-- Кнопка очистки -->
+            <button class="clear-btn" onclick="clearCompleted()" id="clearBtn">
+                Удалить выполненные
+            </button>
         </div>
 
-        <!-- Mini App режим -->
-        <div id="miniMode">
-            <!-- Добавление задачи -->
-            <div class="task-input">
-                <input type="text" id="taskInput" placeholder="Новая задача..." onkeypress="if(event.key==='Enter') addTask()">
-                <button onclick="addTask()">Добавить</button>
+        <!-- Детальный просмотр задачи -->
+        <div id="detailView" class="detail-view">
+            <div class="detail-header">
+                <button class="back-btn" onclick="showListView()">Назад</button>
+                <h2>Детали задачи</h2>
             </div>
 
-            <!-- Фильтры -->
-            <div class="filters">
-                <button class="filter-btn active" onclick="filterTasks('all')">Все</button>
-                <button class="filter-btn" onclick="filterTasks('active')">Активные</button>
-                <button class="filter-btn" onclick="filterTasks('completed')">Выполненные</button>
-            </div>
+            <div class="detail-info" id="taskDetail"></div>
 
-            <!-- Список задач -->
-            <div id="listView" class="list-view">
-                <ul class="tasks-list" id="tasksList"></ul>
-                
-                <!-- Статистика -->
-                <div class="stats" id="stats"></div>
-                
-                <!-- Кнопка очистки -->
-                <button class="clear-btn" onclick="clearCompleted()" id="clearBtn">
-                    Удалить выполненные
-                </button>
+            <div class="detail-actions">
+                <button class="detail-btn complete" onclick="toggleTaskComplete()" id="completeBtn">Выполнено</button>
+                <button class="detail-btn edit" onclick="editTask()">Изменить</button>
+                <button class="detail-btn delete" onclick="deleteCurrentTask()">Удалить</button>
             </div>
-
-            <!-- Детальный просмотр задачи -->
-            <div id="detailView" class="detail-view">
-                <div class="detail-header">
-                    <button class="back-btn" onclick="showListView()">Назад</button>
-                    <h2>Детали задачи</h2>
-                </div>
-                
-                <div class="detail-info" id="taskDetail"></div>
-                
-                <div class="detail-actions">
-                    <button class="detail-btn complete" onclick="toggleTaskComplete()" id="completeBtn">Выполнено</button>
-                    <button class="detail-btn edit" onclick="editTask()">Изменить</button>
-                    <button class="detail-btn delete" onclick="deleteCurrentTask()">Удалить</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="footer">
-            S-Planner • Ваш планировщик задач
         </div>
     </div>
 
-    <script>
-        // Telegram Web App
-        const tg = window.Telegram?.WebApp;
-        if (tg) {
-            tg.expand();
-            tg.ready();
-            tg.setHeaderColor('#fafcff');
-            tg.setBackgroundColor('#fafcff');
+    <div class="footer">
+        S-Planner • Ваш планировщик задач
+    </div>
+</div>
+
+<script>
+    // Telegram Web App
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+        tg.expand();
+        tg.ready();
+        tg.setHeaderColor('#fafcff');
+        tg.setBackgroundColor('#fafcff');
+    }
+
+    // Данные
+    let tasks = [];
+    let currentFilter = 'all';
+    let currentTaskId = null;
+
+    // Загрузка задач из localStorage
+    function loadTasks() {
+        const saved = localStorage.getItem('splanner_tasks');
+        if (saved) {
+            tasks = JSON.parse(saved);
+        } else {
+            // Пустой массив вместо тестовых задач
+            tasks = [];
         }
+        renderTasks();
+    }
 
-        // Данные
-        let tasks = [];
-        let currentFilter = 'all';
-        let currentTaskId = null;
+    // Сохранение задач
+    function saveTasks() {
+        localStorage.setItem('splanner_tasks', JSON.stringify(tasks));
+    }
 
-        // Загрузка задач из localStorage
-        function loadTasks() {
-            const saved = localStorage.getItem('splanner_tasks');
-            if (saved) {
-                tasks = JSON.parse(saved);
-            } else {
-                tasks = [
-                    { id: 1, title: 'Купить продукты', completed: false, date: new Date().toLocaleDateString() },
-                    { id: 2, title: 'Сделать домашнее задание', completed: false, date: new Date().toLocaleDateString() },
-                    { id: 3, title: 'Позвонить маме', completed: true, date: new Date().toLocaleDateString() }
-                ];
-            }
-            renderTasks();
-        }
+    // Добавление задачи
+    function addTask() {
+        const input = document.getElementById('taskInput');
+        const title = input.value.trim();
 
-        // Сохранение задач
-        function saveTasks() {
-            localStorage.setItem('splanner_tasks', JSON.stringify(tasks));
-        }
+        if (title) {
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                completed: false,
+                date: new Date().toLocaleDateString()
+            };
 
-        // Добавление задачи
-        function addTask() {
-            const input = document.getElementById('taskInput');
-            const title = input.value.trim();
-            
-            if (title) {
-                const newTask = {
-                    id: Date.now(),
-                    title: title,
-                    completed: false,
-                    date: new Date().toLocaleDateString()
-                };
-                
-                tasks.push(newTask);
-                saveTasks();
-                input.value = '';
-                renderTasks();
-                
-                if (tg) {
-                    tg.sendData(JSON.stringify({ action: 'add', task: newTask }));
-                }
-            }
-        }
-
-        // Переключение статуса задачи
-        function toggleTask(id) {
-            const task = tasks.find(t => t.id === id);
-            if (task) {
-                task.completed = !task.completed;
-                saveTasks();
-                renderTasks();
-            }
-        }
-
-        // Удаление задачи
-        function deleteTask(id) {
-            tasks = tasks.filter(t => t.id !== id);
+            tasks.push(newTask);
             saveTasks();
+            input.value = '';
             renderTasks();
-            
-            if (currentTaskId === id) {
-                showListView();
+
+            if (tg) {
+                tg.sendData(JSON.stringify({ action: 'add', task: newTask }));
             }
         }
+    }
 
-        // Фильтрация задач
-        function filterTasks(filter) {
-            currentFilter = filter;
-            
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            event.target.classList.add('active');
-            
-            renderTasks();
-        }
-
-        // Очистка выполненных задач
-        function clearCompleted() {
-            tasks = tasks.filter(t => !t.completed);
+    // Переключение статуса задачи
+    function toggleTask(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            task.completed = !task.completed;
             saveTasks();
             renderTasks();
         }
+    }
 
-        // Отображение задач
-        function renderTasks() {
-            const list = document.getElementById('tasksList');
-            const stats = document.getElementById('stats');
-            const clearBtn = document.getElementById('clearBtn');
-            
-            let filteredTasks = tasks;
-            if (currentFilter === 'active') {
-                filteredTasks = tasks.filter(t => !t.completed);
-            } else if (currentFilter === 'completed') {
-                filteredTasks = tasks.filter(t => t.completed);
-            }
-            
-            if (filteredTasks.length === 0) {
-                list.innerHTML = `
+    // Удаление задачи
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();
+        renderTasks();
+
+        if (currentTaskId === id) {
+            showListView();
+        }
+    }
+
+    // Фильтрация задач
+    function filterTasks(filter) {
+        currentFilter = filter;
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        renderTasks();
+    }
+
+    // Очистка выполненных задач
+    function clearCompleted() {
+        tasks = tasks.filter(t => !t.completed);
+        saveTasks();
+        renderTasks();
+    }
+
+    // Отображение задач
+    function renderTasks() {
+        const list = document.getElementById('tasksList');
+        const stats = document.getElementById('stats');
+        const clearBtn = document.getElementById('clearBtn');
+
+        let filteredTasks = tasks;
+        if (currentFilter === 'active') {
+            filteredTasks = tasks.filter(t => !t.completed);
+        } else if (currentFilter === 'completed') {
+            filteredTasks = tasks.filter(t => t.completed);
+        }
+
+        if (filteredTasks.length === 0) {
+            list.innerHTML = `
                     <div class="empty-state">
                         Нет задач
                     </div>
                 `;
-            } else {
-                list.innerHTML = filteredTasks.map(task => `
+        } else {
+            list.innerHTML = filteredTasks.map(task => `
                     <li class="task-item" onclick="showTaskDetail(${task.id})">
                         <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation(); toggleTask(${task.id})">
                             ${task.completed ? '✓' : ''}
@@ -606,106 +603,106 @@
                         <button class="task-delete" onclick="event.stopPropagation(); deleteTask(${task.id})">×</button>
                     </li>
                 `).join('');
-            }
-            
-            const total = tasks.length;
-            const completed = tasks.filter(t => t.completed).length;
-            const active = total - completed;
-            
-            stats.innerHTML = `
+        }
+
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        const active = total - completed;
+
+        stats.innerHTML = `
                 <span>Выполнено: ${completed}</span>
                 <span>Активно: ${active}</span>
                 <span>Всего: ${total}</span>
             `;
-            
-            clearBtn.style.display = completed > 0 ? 'block' : 'none';
-        }
 
-        // Показать детали задачи
-        function showTaskDetail(id) {
-            const task = tasks.find(t => t.id === id);
-            if (task) {
-                currentTaskId = id;
-                
-                document.getElementById('listView').classList.add('hidden');
-                document.getElementById('detailView').classList.add('active');
-                
-                const detail = document.getElementById('taskDetail');
-                detail.innerHTML = `
+        clearBtn.style.display = completed > 0 ? 'block' : 'none';
+    }
+
+    // Показать детали задачи
+    function showTaskDetail(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            currentTaskId = id;
+
+            document.getElementById('listView').classList.add('hidden');
+            document.getElementById('detailView').classList.add('active');
+
+            const detail = document.getElementById('taskDetail');
+            detail.innerHTML = `
                     <p><strong>Текст:</strong> ${task.title}</p>
                     <p><strong>Статус:</strong> ${task.completed ? 'Выполнена' : 'В процессе'}</p>
                     <p><strong>ID:</strong> ${task.id}</p>
                     <p><strong>Создана:</strong> ${task.date}</p>
                 `;
-                
-                const completeBtn = document.getElementById('completeBtn');
-                completeBtn.textContent = task.completed ? 'Вернуть' : 'Выполнено';
-            }
-        }
 
-        // Показать список задач
-        function showListView() {
-            document.getElementById('listView').classList.remove('hidden');
-            document.getElementById('detailView').classList.remove('active');
-            currentTaskId = null;
+            const completeBtn = document.getElementById('completeBtn');
+            completeBtn.textContent = task.completed ? 'Вернуть' : 'Выполнено';
         }
+    }
 
-        // Переключить статус текущей задачи
-        function toggleTaskComplete() {
-            if (currentTaskId) {
-                toggleTask(currentTaskId);
+    // Показать список задач
+    function showListView() {
+        document.getElementById('listView').classList.remove('hidden');
+        document.getElementById('detailView').classList.remove('active');
+        currentTaskId = null;
+    }
+
+    // Переключить статус текущей задачи
+    function toggleTaskComplete() {
+        if (currentTaskId) {
+            toggleTask(currentTaskId);
+            showTaskDetail(currentTaskId);
+        }
+    }
+
+    // Редактировать текущую задачу
+    function editTask() {
+        const newTitle = prompt('Введите новый текст задачи:');
+        if (newTitle && newTitle.trim()) {
+            const task = tasks.find(t => t.id === currentTaskId);
+            if (task) {
+                task.title = newTitle.trim();
+                saveTasks();
                 showTaskDetail(currentTaskId);
             }
         }
+    }
 
-        // Редактировать текущую задачу
-        function editTask() {
-            const newTitle = prompt('Введите новый текст задачи:');
-            if (newTitle && newTitle.trim()) {
-                const task = tasks.find(t => t.id === currentTaskId);
-                if (task) {
-                    task.title = newTitle.trim();
-                    saveTasks();
-                    showTaskDetail(currentTaskId);
-                }
-            }
+    // Удалить текущую задачу
+    function deleteCurrentTask() {
+        if (confirm('Удалить задачу?')) {
+            deleteTask(currentTaskId);
         }
+    }
 
-        // Удалить текущую задачу
-        function deleteCurrentTask() {
-            if (confirm('Удалить задачу?')) {
-                deleteTask(currentTaskId);
-            }
+    // Переключение режимов
+    function switchMode(mode) {
+        const miniMode = document.getElementById('miniMode');
+        const textMode = document.getElementById('textMode');
+        const btns = document.querySelectorAll('.mode-btn');
+
+        btns.forEach(btn => btn.classList.remove('active'));
+
+        if (mode === 'mini') {
+            miniMode.style.display = 'block';
+            textMode.classList.remove('active');
+            btns[0].classList.add('active');
+        } else {
+            miniMode.style.display = 'none';
+            textMode.classList.add('active');
+            btns[1].classList.add('active');
         }
+    }
 
-        // Переключение режимов
-        function switchMode(mode) {
-            const miniMode = document.getElementById('miniMode');
-            const textMode = document.getElementById('textMode');
-            const btns = document.querySelectorAll('.mode-btn');
-            
-            btns.forEach(btn => btn.classList.remove('active'));
-            
-            if (mode === 'mini') {
-                miniMode.style.display = 'block';
-                textMode.classList.remove('active');
-                btns[0].classList.add('active');
-            } else {
-                miniMode.style.display = 'none';
-                textMode.classList.add('active');
-                btns[1].classList.add('active');
-            }
+    // Инициализация
+    loadTasks();
+
+    // Отправка данных в Telegram при закрытии
+    window.addEventListener('beforeunload', () => {
+        if (tg) {
+            tg.sendData(JSON.stringify({ action: 'close', tasks: tasks }));
         }
-
-        // Инициализация
-        loadTasks();
-
-        // Отправка данных в Telegram при закрытии
-        window.addEventListener('beforeunload', () => {
-            if (tg) {
-                tg.sendData(JSON.stringify({ action: 'close', tasks: tasks }));
-            }
-        });
-    </script>
+    });
+</script>
 </body>
 </html>
