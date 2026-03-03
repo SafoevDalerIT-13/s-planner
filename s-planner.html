@@ -60,8 +60,8 @@
             font-size: 15px;
         }
 
-        /* Переключатель режимов */
-        .mode-selector {
+        /* Переключатель режимов (Ежедневные/Недельные) */
+        .task-mode-selector {
             display: flex;
             background: var(--surface);
             border-radius: var(--radius-m);
@@ -70,7 +70,7 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.06);
         }
 
-        .mode-btn {
+        .task-mode-btn {
             flex: 1;
             padding: 11px 0;
             border: none;
@@ -83,10 +83,52 @@
             transition: 0.18s;
         }
 
-        .mode-btn.active {
+        .task-mode-btn.active {
             background: var(--accent);
             color: white;
             font-weight: 600;
+        }
+
+        /* Кнопки дней недели */
+        .weekdays-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .weekday-btn {
+            padding: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-s);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .weekday-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .weekday-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        /* Секции для разных режимов */
+        .daily-section, .weekly-section {
+            display: none;
+        }
+
+        .daily-section.active, .weekly-section.active {
+            display: block;
+            animation: fadeIn 0.2s ease;
         }
 
         .task-input {
@@ -109,7 +151,6 @@
             outline: none;
         }
 
-        /* Кнопка "Добавить" в поле ввода */
         .task-input button {
             min-width: 88px;
             padding: 0 18px;
@@ -122,7 +163,6 @@
             cursor: pointer;
         }
 
-        /* Кнопки фильтров */
         .filters {
             display: flex;
             gap: 8px;
@@ -210,7 +250,6 @@
             margin-top: 3px;
         }
 
-        /* Кнопка удаления отдельной задачи */
         .task-delete {
             background: none;
             border: none;
@@ -246,7 +285,6 @@
             box-shadow: 0 1px 2px rgba(0,0,0,0.04);
         }
 
-        /* Кнопка "Удалить выполненные" */
         .clear-btn {
             width: 100%;
             padding: 14px;
@@ -259,7 +297,6 @@
             cursor: pointer;
         }
 
-        /* Кнопка "Назад" в детальном просмотре */
         .back-btn {
             padding: 13px;
             background: var(--accent);
@@ -310,7 +347,6 @@
             margin-top: 24px;
         }
 
-        /* Кнопки действий в деталях задачи */
         .detail-btn {
             padding: 13px;
             border: none;
@@ -352,34 +388,6 @@
             display: none;
         }
 
-        .text-mode {
-            display: none;
-            text-align: center;
-            padding: 40px 20px;
-        }
-
-        .text-mode.active {
-            display: block;
-        }
-
-        .text-mode-card {
-            background: var(--surface);
-            border-radius: var(--radius-m);
-            padding: 24px;
-            margin-top: 16px;
-            text-align: left;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        .text-mode-card p {
-            margin-bottom: 12px;
-            color: var(--text-sec);
-        }
-
-        .text-mode-card p strong {
-            color: var(--text);
-        }
-
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -406,67 +414,89 @@
         <p>Планировщик задач</p>
     </div>
 
-    <!-- Переключатель режимов -->
-    <div class="mode-selector">
-        <button class="mode-btn active" onclick="switchMode('mini')">Mini App</button>
-        <button class="mode-btn" onclick="switchMode('text')">Через команды</button>
+    <!-- Переключатель режимов задач (ежедневные/недельные) -->
+    <div class="task-mode-selector">
+        <button class="task-mode-btn active" onclick="switchTaskMode('daily')">Ежедневные</button>
+        <button class="task-mode-btn" onclick="switchTaskMode('weekly')">Недельные</button>
     </div>
 
-    <!-- Текстовый режим -->
-    <div id="textMode" class="text-mode">
-        <div class="text-mode-card">
-            <p><strong>Работа через команды в чате:</strong></p>
-            <p>• /add - добавить задачу</p>
-            <p>• /list - активные задачи</p>
-            <p>• /all - все задачи</p>
-            <p>• /help - справка</p>
-            <p style="margin-top: 16px; color: var(--accent);">Вернитесь в чат с ботом для работы</p>
-        </div>
-        <button class="back-btn" onclick="switchMode('mini')" style="margin-top: 20px;">Вернуться в Mini App</button>
-    </div>
-
-    <!-- Mini App режим -->
-    <div id="miniMode">
+    <!-- Ежедневные задачи -->
+    <div id="dailySection" class="daily-section active">
         <!-- Добавление задачи -->
         <div class="task-input">
-            <input type="text" id="taskInput" placeholder="Новая задача..." onkeypress="if(event.key==='Enter') addTask()">
-            <button onclick="addTask()">Добавить</button>
+            <input type="text" id="dailyTaskInput" placeholder="Новая задача..." onkeypress="if(event.key==='Enter') addDailyTask()">
+            <button onclick="addDailyTask()">Добавить</button>
         </div>
 
         <!-- Фильтры -->
         <div class="filters">
-            <button class="filter-btn active" onclick="filterTasks('all')">Все</button>
-            <button class="filter-btn" onclick="filterTasks('active')">Активные</button>
-            <button class="filter-btn" onclick="filterTasks('completed')">Выполненные</button>
+            <button class="filter-btn active" onclick="filterDailyTasks('all')">Все</button>
+            <button class="filter-btn" onclick="filterDailyTasks('active')">Активные</button>
+            <button class="filter-btn" onclick="filterDailyTasks('completed')">Выполненные</button>
         </div>
 
         <!-- Список задач -->
-        <div id="listView" class="list-view">
-            <ul class="tasks-list" id="tasksList"></ul>
+        <div id="dailyListView" class="list-view">
+            <ul class="tasks-list" id="dailyTasksList"></ul>
 
             <!-- Статистика -->
-            <div class="stats" id="stats"></div>
+            <div class="stats" id="dailyStats"></div>
 
             <!-- Кнопка очистки -->
-            <button class="clear-btn" onclick="clearCompleted()" id="clearBtn">
+            <button class="clear-btn" onclick="clearDailyCompleted()" id="dailyClearBtn">
                 Удалить выполненные
             </button>
         </div>
+    </div>
 
-        <!-- Детальный просмотр задачи -->
-        <div id="detailView" class="detail-view">
-            <div class="detail-header">
-                <button class="back-btn" onclick="showListView()">Назад</button>
-                <h2>Детали задачи</h2>
+    <!-- Недельные задачи -->
+    <div id="weeklySection" class="weekly-section">
+        <!-- Кнопки дней недели -->
+        <div class="weekdays-grid">
+            <button class="weekday-btn" onclick="selectWeekDay(1)">ПН</button>
+            <button class="weekday-btn" onclick="selectWeekDay(2)">ВТ</button>
+            <button class="weekday-btn" onclick="selectWeekDay(3)">СР</button>
+            <button class="weekday-btn" onclick="selectWeekDay(4)">ЧТ</button>
+            <button class="weekday-btn" onclick="selectWeekDay(5)">ПТ</button>
+            <button class="weekday-btn" onclick="selectWeekDay(6)">СБ</button>
+            <button class="weekday-btn" onclick="selectWeekDay(7)">ВС</button>
+            <button class="weekday-btn" onclick="showWeeklyStats()">Статистика</button>
+        </div>
+
+        <!-- Добавление недельной задачи (показывается при выборе дня) -->
+        <div id="weeklyTaskInputSection" style="display: none;">
+            <div class="task-input">
+                <input type="text" id="weeklyTaskInput" placeholder="Задача на выбранный день..." onkeypress="if(event.key==='Enter') addWeeklyTask()">
+                <button onclick="addWeeklyTask()">Добавить</button>
             </div>
+        </div>
 
-            <div class="detail-info" id="taskDetail"></div>
+        <!-- Список недельных задач -->
+        <div id="weeklyListView">
+            <h3 id="selectedDayTitle" style="margin-bottom: 15px;"></h3>
+            <ul class="tasks-list" id="weeklyTasksList"></ul>
+        </div>
 
-            <div class="detail-actions">
-                <button class="detail-btn complete" onclick="toggleTaskComplete()" id="completeBtn">Выполнено</button>
-                <button class="detail-btn edit" onclick="editTask()">Изменить</button>
-                <button class="detail-btn delete" onclick="deleteCurrentTask()">Удалить</button>
-            </div>
+        <!-- Статистика недели -->
+        <div id="weeklyStatsView" style="display: none;">
+            <div class="stats" id="weeklyStats"></div>
+            <button class="back-btn" onclick="backToWeekDays()" style="margin-top: 15px;">Назад к дням</button>
+        </div>
+    </div>
+
+    <!-- Детальный просмотр задачи (общий для обоих режимов) -->
+    <div id="detailView" class="detail-view">
+        <div class="detail-header">
+            <button class="back-btn" onclick="hideDetailView()">Назад</button>
+            <h2 id="detailTitle">Детали задачи</h2>
+        </div>
+
+        <div class="detail-info" id="taskDetail"></div>
+
+        <div class="detail-actions">
+            <button class="detail-btn complete" onclick="detailCompleteTask()" id="detailCompleteBtn">Выполнено</button>
+            <button class="detail-btn edit" onclick="detailEditTask()">Изменить</button>
+            <button class="detail-btn delete" onclick="detailDeleteTask()">Удалить</button>
         </div>
     </div>
 
@@ -485,31 +515,78 @@
         tg.setBackgroundColor('#fafcff');
     }
 
-    // Данные
-    let tasks = [];
-    let currentFilter = 'all';
+    // ========== ДАННЫЕ ==========
+    let dailyTasks = [];
+    let weeklyTasks = [];
+    let currentDailyFilter = 'all';
     let currentTaskId = null;
+    let currentTaskType = null; // 'daily' или 'weekly'
+    let currentWeekDay = null;
+    let selectedDayBeforeStats = null; // Сохраняем выбранный день перед переходом в статистику
+    
+    const DAYS = {
+        1: 'Понедельник',
+        2: 'Вторник', 
+        3: 'Среда',
+        4: 'Четверг',
+        5: 'Пятница',
+        6: 'Суббота',
+        7: 'Воскресенье'
+    };
 
-    // Загрузка задач из localStorage
+    // ========== ЗАГРУЗКА/СОХРАНЕНИЕ ==========
     function loadTasks() {
-        const saved = localStorage.getItem('splanner_tasks');
-        if (saved) {
-            tasks = JSON.parse(saved);
+        // Загрузка ежедневных задач
+        const savedDaily = localStorage.getItem('splanner_daily_tasks');
+        if (savedDaily) {
+            dailyTasks = JSON.parse(savedDaily);
         } else {
-            // Пустой массив вместо тестовых задач
-            tasks = [];
+            dailyTasks = [];
         }
-        renderTasks();
+        
+        // Загрузка недельных задач
+        const savedWeekly = localStorage.getItem('splanner_weekly_tasks');
+        if (savedWeekly) {
+            weeklyTasks = JSON.parse(savedWeekly);
+        } else {
+            weeklyTasks = [];
+        }
+        
+        renderDailyTasks();
     }
 
-    // Сохранение задач
-    function saveTasks() {
-        localStorage.setItem('splanner_tasks', JSON.stringify(tasks));
+    function saveDailyTasks() {
+        localStorage.setItem('splanner_daily_tasks', JSON.stringify(dailyTasks));
     }
 
-    // Добавление задачи
-    function addTask() {
-        const input = document.getElementById('taskInput');
+    function saveWeeklyTasks() {
+        localStorage.setItem('splanner_weekly_tasks', JSON.stringify(weeklyTasks));
+    }
+
+    // ========== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ==========
+    function switchTaskMode(mode) {
+        const dailySection = document.getElementById('dailySection');
+        const weeklySection = document.getElementById('weeklySection');
+        const btns = document.querySelectorAll('.task-mode-btn');
+
+        btns.forEach(btn => btn.classList.remove('active'));
+
+        if (mode === 'daily') {
+            dailySection.classList.add('active');
+            weeklySection.classList.remove('active');
+            btns[0].classList.add('active');
+            renderDailyTasks();
+        } else {
+            dailySection.classList.remove('active');
+            weeklySection.classList.add('active');
+            btns[1].classList.add('active');
+            backToWeekDays();
+        }
+    }
+
+    // ========== ЕЖЕДНЕВНЫЕ ЗАДАЧИ ==========
+    function addDailyTask() {
+        const input = document.getElementById('dailyTaskInput');
         const title = input.value.trim();
 
         if (title) {
@@ -520,189 +597,385 @@
                 date: new Date().toLocaleDateString()
             };
 
-            tasks.push(newTask);
-            saveTasks();
+            dailyTasks.push(newTask);
+            saveDailyTasks();
             input.value = '';
-            renderTasks();
+            renderDailyTasks();
 
             if (tg) {
-                tg.sendData(JSON.stringify({ action: 'add', task: newTask }));
+                tg.sendData(JSON.stringify({ action: 'add_daily', task: newTask }));
             }
         }
     }
 
-    // Переключение статуса задачи
-    function toggleTask(id) {
-        const task = tasks.find(t => t.id === id);
+    function toggleDailyTask(id) {
+        const task = dailyTasks.find(t => t.id === id);
         if (task) {
             task.completed = !task.completed;
-            saveTasks();
-            renderTasks();
+            saveDailyTasks();
+            renderDailyTasks();
         }
     }
 
-    // Удаление задачи
-    function deleteTask(id) {
-        tasks = tasks.filter(t => t.id !== id);
-        saveTasks();
-        renderTasks();
+    function deleteDailyTask(id) {
+        dailyTasks = dailyTasks.filter(t => t.id !== id);
+        saveDailyTasks();
+        renderDailyTasks();
 
-        if (currentTaskId === id) {
-            showListView();
+        if (currentTaskId === id && currentTaskType === 'daily') {
+            hideDetailView();
         }
     }
 
-    // Фильтрация задач
-    function filterTasks(filter) {
-        currentFilter = filter;
+    function filterDailyTasks(filter) {
+        currentDailyFilter = filter;
 
-        document.querySelectorAll('.filter-btn').forEach(btn => {
+        document.querySelectorAll('#dailySection .filter-btn').forEach(btn => {
             btn.classList.remove('active');
         });
         event.target.classList.add('active');
 
-        renderTasks();
+        renderDailyTasks();
     }
 
-    // Очистка выполненных задач
-    function clearCompleted() {
-        tasks = tasks.filter(t => !t.completed);
-        saveTasks();
-        renderTasks();
+    function clearDailyCompleted() {
+        dailyTasks = dailyTasks.filter(t => !t.completed);
+        saveDailyTasks();
+        renderDailyTasks();
     }
 
-    // Отображение задач
-    function renderTasks() {
-        const list = document.getElementById('tasksList');
-        const stats = document.getElementById('stats');
-        const clearBtn = document.getElementById('clearBtn');
+    function renderDailyTasks() {
+        const list = document.getElementById('dailyTasksList');
+        const stats = document.getElementById('dailyStats');
+        const clearBtn = document.getElementById('dailyClearBtn');
 
-        let filteredTasks = tasks;
-        if (currentFilter === 'active') {
-            filteredTasks = tasks.filter(t => !t.completed);
-        } else if (currentFilter === 'completed') {
-            filteredTasks = tasks.filter(t => t.completed);
+        let filteredTasks = dailyTasks;
+        if (currentDailyFilter === 'active') {
+            filteredTasks = dailyTasks.filter(t => !t.completed);
+        } else if (currentDailyFilter === 'completed') {
+            filteredTasks = dailyTasks.filter(t => t.completed);
         }
 
         if (filteredTasks.length === 0) {
             list.innerHTML = `
-                    <div class="empty-state">
-                        Нет задач
-                    </div>
-                `;
+                <div class="empty-state">
+                    Нет задач
+                </div>
+            `;
         } else {
             list.innerHTML = filteredTasks.map(task => `
-                    <li class="task-item" onclick="showTaskDetail(${task.id})">
-                        <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation(); toggleTask(${task.id})">
-                            ${task.completed ? '✓' : ''}
-                        </div>
-                        <div class="task-content">
-                            <div class="task-title ${task.completed ? 'completed' : ''}">${task.title}</div>
-                            <div class="task-date">${task.date}</div>
-                        </div>
-                        <button class="task-delete" onclick="event.stopPropagation(); deleteTask(${task.id})">×</button>
-                    </li>
-                `).join('');
+                <li class="task-item" onclick="showDailyTaskDetail(${task.id})">
+                    <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation(); toggleDailyTask(${task.id})">
+                        ${task.completed ? '✓' : ''}
+                    </div>
+                    <div class="task-content">
+                        <div class="task-title ${task.completed ? 'completed' : ''}">${task.title}</div>
+                        <div class="task-date">${task.date}</div>
+                    </div>
+                    <button class="task-delete" onclick="event.stopPropagation(); deleteDailyTask(${task.id})">×</button>
+                </li>
+            `).join('');
         }
 
-        const total = tasks.length;
-        const completed = tasks.filter(t => t.completed).length;
+        const total = dailyTasks.length;
+        const completed = dailyTasks.filter(t => t.completed).length;
         const active = total - completed;
 
         stats.innerHTML = `
-                <span>Выполнено: ${completed}</span>
-                <span>Активно: ${active}</span>
-                <span>Всего: ${total}</span>
-            `;
+            <span>Выполнено: ${completed}</span>
+            <span>Активно: ${active}</span>
+            <span>Всего: ${total}</span>
+        `;
 
         clearBtn.style.display = completed > 0 ? 'block' : 'none';
     }
 
-    // Показать детали задачи
-    function showTaskDetail(id) {
-        const task = tasks.find(t => t.id === id);
+    function showDailyTaskDetail(id) {
+        const task = dailyTasks.find(t => t.id === id);
         if (task) {
             currentTaskId = id;
-
-            document.getElementById('listView').classList.add('hidden');
-            document.getElementById('detailView').classList.add('active');
-
-            const detail = document.getElementById('taskDetail');
-            detail.innerHTML = `
-                    <p><strong>Текст:</strong> ${task.title}</p>
-                    <p><strong>Статус:</strong> ${task.completed ? 'Выполнена' : 'В процессе'}</p>
-                    <p><strong>ID:</strong> ${task.id}</p>
-                    <p><strong>Создана:</strong> ${task.date}</p>
-                `;
-
-            const completeBtn = document.getElementById('completeBtn');
-            completeBtn.textContent = task.completed ? 'Вернуть' : 'Выполнено';
+            currentTaskType = 'daily';
+            showDetailView('Ежедневная задача', task);
         }
     }
 
-    // Показать список задач
-    function showListView() {
-        document.getElementById('listView').classList.remove('hidden');
-        document.getElementById('detailView').classList.remove('active');
-        currentTaskId = null;
+    // ========== НЕДЕЛЬНЫЕ ЗАДАЧИ ==========
+    function selectWeekDay(day) {
+        currentWeekDay = day;
+        
+        // Подсветка выбранного дня
+        document.querySelectorAll('.weekday-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+        
+        // Показываем поле ввода и список
+        document.getElementById('weeklyTaskInputSection').style.display = 'block';
+        document.getElementById('weeklyListView').style.display = 'block';
+        document.getElementById('selectedDayTitle').textContent = DAYS[day];
+        
+        // Скрываем статистику
+        document.getElementById('weeklyStatsView').style.display = 'none';
+        
+        renderWeeklyTasks();
     }
 
-    // Переключить статус текущей задачи
-    function toggleTaskComplete() {
-        if (currentTaskId) {
-            toggleTask(currentTaskId);
-            showTaskDetail(currentTaskId);
+    function addWeeklyTask() {
+        if (!currentWeekDay) {
+            alert('Сначала выберите день недели');
+            return;
         }
-    }
 
-    // Редактировать текущую задачу
-    function editTask() {
-        const newTitle = prompt('Введите новый текст задачи:');
-        if (newTitle && newTitle.trim()) {
-            const task = tasks.find(t => t.id === currentTaskId);
-            if (task) {
-                task.title = newTitle.trim();
-                saveTasks();
-                showTaskDetail(currentTaskId);
+        const input = document.getElementById('weeklyTaskInput');
+        const title = input.value.trim();
+
+        if (title) {
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                completed: false,
+                day: currentWeekDay,
+                date: new Date().toLocaleDateString()
+            };
+
+            weeklyTasks.push(newTask);
+            saveWeeklyTasks();
+            input.value = '';
+            renderWeeklyTasks();
+
+            if (tg) {
+                tg.sendData(JSON.stringify({ action: 'add_weekly', task: newTask }));
             }
         }
     }
 
-    // Удалить текущую задачу
-    function deleteCurrentTask() {
-        if (confirm('Удалить задачу?')) {
-            deleteTask(currentTaskId);
+    function toggleWeeklyTask(id) {
+        const task = weeklyTasks.find(t => t.id === id);
+        if (task) {
+            task.completed = !task.completed;
+            saveWeeklyTasks();
+            renderWeeklyTasks();
         }
     }
 
-    // Переключение режимов
-    function switchMode(mode) {
-        const miniMode = document.getElementById('miniMode');
-        const textMode = document.getElementById('textMode');
-        const btns = document.querySelectorAll('.mode-btn');
+    function deleteWeeklyTask(id) {
+        weeklyTasks = weeklyTasks.filter(t => t.id !== id);
+        saveWeeklyTasks();
+        renderWeeklyTasks();
 
-        btns.forEach(btn => btn.classList.remove('active'));
+        if (currentTaskId === id && currentTaskType === 'weekly') {
+            hideDetailView();
+        }
+    }
 
-        if (mode === 'mini') {
-            miniMode.style.display = 'block';
-            textMode.classList.remove('active');
-            btns[0].classList.add('active');
+    function renderWeeklyTasks() {
+        if (!currentWeekDay) {
+            document.getElementById('weeklyTasksList').innerHTML = '';
+            return;
+        }
+
+        const list = document.getElementById('weeklyTasksList');
+        const dayTasks = weeklyTasks.filter(t => t.day === currentWeekDay);
+
+        if (dayTasks.length === 0) {
+            list.innerHTML = `
+                <div class="empty-state">
+                    Нет задач на этот день
+                </div>
+            `;
         } else {
-            miniMode.style.display = 'none';
-            textMode.classList.add('active');
-            btns[1].classList.add('active');
+            list.innerHTML = dayTasks.map(task => `
+                <li class="task-item" onclick="showWeeklyTaskDetail(${task.id})">
+                    <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="event.stopPropagation(); toggleWeeklyTask(${task.id})">
+                        ${task.completed ? '✓' : ''}
+                    </div>
+                    <div class="task-content">
+                        <div class="task-title ${task.completed ? 'completed' : ''}">${task.title}</div>
+                        <div class="task-date">${task.date}</div>
+                    </div>
+                    <button class="task-delete" onclick="event.stopPropagation(); deleteWeeklyTask(${task.id})">×</button>
+                </li>
+            `).join('');
+        }
+    }
+
+    function showWeeklyTaskDetail(id) {
+        const task = weeklyTasks.find(t => t.id === id);
+        if (task) {
+            currentTaskId = id;
+            currentTaskType = 'weekly';
+            showDetailView(`Задача на ${DAYS[task.day]}`, task);
+        }
+    }
+
+    function showWeeklyStats() {
+        if (weeklyTasks.length === 0) {
+            alert('Нет недельных задач');
+            return;
+        }
+
+        // Сохраняем текущий выбранный день перед переходом в статистику
+        selectedDayBeforeStats = currentWeekDay;
+
+        // Скрываем список и показываем статистику
+        document.getElementById('weeklyListView').style.display = 'none';
+        document.getElementById('weeklyTaskInputSection').style.display = 'none';
+        document.getElementById('weeklyStatsView').style.display = 'block';
+
+        // Убираем подсветку с дней
+        document.querySelectorAll('.weekday-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Собираем статистику по дням
+        let totalByDay = {};
+        let completedByDay = {};
+        
+        for (let day = 1; day <= 7; day++) {
+            const dayTasks = weeklyTasks.filter(t => t.day === day);
+            totalByDay[day] = dayTasks.length;
+            completedByDay[day] = dayTasks.filter(t => t.completed).length;
+        }
+
+        const totalAll = weeklyTasks.length;
+        const completedAll = weeklyTasks.filter(t => t.completed).length;
+
+        let statsHtml = '<div style="display: flex; flex-direction: column; gap: 8px;">';
+        for (let day = 1; day <= 7; day++) {
+            statsHtml += `<div style="display: flex; justify-content: space-between;">
+                <strong>${DAYS[day]}:</strong> 
+                <span>${completedByDay[day]}/${totalByDay[day]}</span>
+            </div>`;
+        }
+        statsHtml += `<div style="display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+            <strong>Всего:</strong> 
+            <span>${completedAll}/${totalAll}</span>
+        </div>`;
+        statsHtml += '</div>';
+
+        document.getElementById('weeklyStats').innerHTML = statsHtml;
+    }
+
+    function backToWeekDays() {
+        // Возвращаемся к списку дней
+        document.getElementById('weeklyListView').style.display = 'block';
+        document.getElementById('weeklyStatsView').style.display = 'none';
+        
+        // Восстанавливаем выбранный день, если он был
+        if (selectedDayBeforeStats !== null) {
+            currentWeekDay = selectedDayBeforeStats;
+            
+            // Показываем поле ввода
+            document.getElementById('weeklyTaskInputSection').style.display = 'block';
+            document.getElementById('selectedDayTitle').textContent = DAYS[currentWeekDay];
+            
+            // Подсвечиваем соответствующий день
+            document.querySelectorAll('.weekday-btn').forEach((btn, index) => {
+                const dayNum = index + 1;
+                if (dayNum === currentWeekDay) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            // Рендерим задачи для этого дня
+            renderWeeklyTasks();
+        } else {
+            // Если не было выбранного дня, просто скрываем поле ввода
+            document.getElementById('weeklyTaskInputSection').style.display = 'none';
+            document.getElementById('selectedDayTitle').textContent = '';
+            document.getElementById('weeklyTasksList').innerHTML = '';
+            
+            // Убираем подсветку с дней
+            document.querySelectorAll('.weekday-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+        }
+        
+        selectedDayBeforeStats = null; // Сбрасываем сохраненный день
+    }
+
+    // ========== ОБЩИЙ ДЕТАЛЬНЫЙ ПРОСМОТР ==========
+    function showDetailView(title, task) {
+        document.getElementById('dailyListView').style.display = 'none';
+        document.getElementById('weeklyListView').style.display = 'none';
+        document.getElementById('detailView').classList.add('active');
+        
+        document.getElementById('detailTitle').textContent = title;
+        
+        const detail = document.getElementById('taskDetail');
+        detail.innerHTML = `
+            <p><strong>Текст:</strong> ${task.title}</p>
+            <p><strong>Статус:</strong> ${task.completed ? 'Выполнена' : 'В процессе'}</p>
+        `;
+        
+        const completeBtn = document.getElementById('detailCompleteBtn');
+        completeBtn.textContent = task.completed ? 'Вернуть' : 'Выполнено';
+    }
+
+    function hideDetailView() {
+        document.getElementById('detailView').classList.remove('active');
+        
+        if (currentTaskType === 'daily') {
+            document.getElementById('dailyListView').style.display = 'block';
+            renderDailyTasks();
+        } else if (currentTaskType === 'weekly' && currentWeekDay) {
+            document.getElementById('weeklyListView').style.display = 'block';
+            renderWeeklyTasks();
+        }
+        
+        currentTaskId = null;
+        currentTaskType = null;
+    }
+
+    function detailCompleteTask() {
+        if (currentTaskType === 'daily') {
+            toggleDailyTask(currentTaskId);
+            showDailyTaskDetail(currentTaskId);
+        } else if (currentTaskType === 'weekly') {
+            toggleWeeklyTask(currentTaskId);
+            const task = weeklyTasks.find(t => t.id === currentTaskId);
+            if (task) {
+                showDetailView(`Задача на ${DAYS[task.day]}`, task);
+            }
+        }
+    }
+
+    function detailEditTask() {
+        const newTitle = prompt('Введите новый текст задачи:');
+        if (newTitle && newTitle.trim()) {
+            if (currentTaskType === 'daily') {
+                const task = dailyTasks.find(t => t.id === currentTaskId);
+                if (task) {
+                    task.title = newTitle.trim();
+                    saveDailyTasks();
+                    showDailyTaskDetail(currentTaskId);
+                }
+            } else if (currentTaskType === 'weekly') {
+                const task = weeklyTasks.find(t => t.id === currentTaskId);
+                if (task) {
+                    task.title = newTitle.trim();
+                    saveWeeklyTasks();
+                    const updatedTask = weeklyTasks.find(t => t.id === currentTaskId);
+                    showDetailView(`Задача на ${DAYS[updatedTask.day]}`, updatedTask);
+                }
+            }
+        }
+    }
+
+    function detailDeleteTask() {
+        if (confirm('Удалить задачу?')) {
+            if (currentTaskType === 'daily') {
+                deleteDailyTask(currentTaskId);
+            } else if (currentTaskType === 'weekly') {
+                deleteWeeklyTask(currentTaskId);
+            }
         }
     }
 
     // Инициализация
     loadTasks();
-
-    // Отправка данных в Telegram при закрытии
-    window.addEventListener('beforeunload', () => {
-        if (tg) {
-            tg.sendData(JSON.stringify({ action: 'close', tasks: tasks }));
-        }
-    });
 </script>
 </body>
 </html>
