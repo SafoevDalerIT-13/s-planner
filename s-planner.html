@@ -388,6 +388,116 @@
             display: none;
         }
 
+        /* Стили для меню напоминаний */
+        .reminder-menu {
+            background: var(--surface);
+            border-radius: var(--radius-m);
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .reminder-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--accent);
+        }
+
+        .reminder-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .reminder-btn {
+            padding: 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-s);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reminder-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .reminder-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .unit-selector {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .unit-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-s);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .unit-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .custom-time-input {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .custom-time-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-s);
+            font-size: 16px;
+        }
+
+        .custom-time-input button {
+            padding: 12px 20px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--radius-s);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .reminder-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: var(--bg);
+            border-radius: var(--radius-s);
+            font-size: 14px;
+            color: var(--text-sec);
+        }
+
+        .reminder-info strong {
+            color: var(--accent);
+        }
+
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -498,6 +608,46 @@
             <button class="detail-btn edit" onclick="detailEditTask()">Изменить</button>
             <button class="detail-btn delete" onclick="detailDeleteTask()">Удалить</button>
         </div>
+
+        <!-- Меню напоминаний (изначально скрыто) -->
+        <div id="reminderMenu" style="display: none;">
+            <div class="reminder-menu">
+                <div class="reminder-title">⏰ Напоминание</div>
+                
+                <!-- Быстрые варианты -->
+                <div class="reminder-grid">
+                    <button class="reminder-btn" onclick="setReminder(1, 'min')">1 мин</button>
+                    <button class="reminder-btn" onclick="setReminder(5, 'min')">5 мин</button>
+                    <button class="reminder-btn" onclick="setReminder(15, 'min')">15 мин</button>
+                    <button class="reminder-btn" onclick="setReminder(30, 'min')">30 мин</button>
+                    <button class="reminder-btn" onclick="setReminder(1, 'hour')">1 час</button>
+                    <button class="reminder-btn" onclick="setReminder(2, 'hour')">2 часа</button>
+                    <button class="reminder-btn" onclick="setReminder(1, 'day')">1 день</button>
+                    <button class="reminder-btn" onclick="setReminder(7, 'day')">7 дней</button>
+                </div>
+
+                <!-- Выбор единиц измерения -->
+                <div class="unit-selector">
+                    <button class="unit-btn active" onclick="selectUnit('min')">Минуты</button>
+                    <button class="unit-btn" onclick="selectUnit('hour')">Часы</button>
+                    <button class="unit-btn" onclick="selectUnit('day')">Дни</button>
+                </div>
+
+                <!-- Ручной ввод -->
+                <div class="custom-time-input">
+                    <input type="number" id="customTimeValue" placeholder="Свое значение" min="1">
+                    <button onclick="setCustomReminder()">Установить</button>
+                </div>
+
+                <!-- Информация -->
+                <div class="reminder-info" id="reminderInfo">
+                    Напоминание придет через указанное время<br>
+                    <strong>Текущее время:</strong> <span id="currentTime"></span>
+                </div>
+
+                <button class="back-btn" onclick="hideReminderMenu()" style="margin-top: 15px;">Назад к задаче</button>
+            </div>
+        </div>
     </div>
 
     <div class="footer">
@@ -513,20 +663,34 @@
         tg.ready();
         tg.setHeaderColor('#fafcff');
         tg.setBackgroundColor('#fafcff');
+        
+        // Отправляем информацию о времени при запуске
+        const deviceInfo = {
+            action: 'init',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            timeOffset: new Date().getTimezoneOffset(),
+            deviceTime: new Date().toISOString(),
+            timestamp: Date.now()
+        };
+        
+        tg.sendData(JSON.stringify(deviceInfo));
+        console.log('Device info sent:', deviceInfo);
     }
 
     // ========== ДАННЫЕ ==========
     let dailyTasks = [];
     let weeklyTasks = [];
+    let reminders = [];
     let currentDailyFilter = 'all';
     let currentTaskId = null;
     let currentTaskType = null; // 'daily' или 'weekly'
     let currentWeekDay = null;
-    let selectedDayBeforeStats = null; // Сохраняем выбранный день перед переходом в статистику
-    
+    let selectedDayBeforeStats = null;
+    let selectedUnit = 'min'; // Текущая выбранная единица измерения
+
     const DAYS = {
         1: 'Понедельник',
-        2: 'Вторник', 
+        2: 'Вторник',
         3: 'Среда',
         4: 'Четверг',
         5: 'Пятница',
@@ -543,7 +707,7 @@
         } else {
             dailyTasks = [];
         }
-        
+
         // Загрузка недельных задач
         const savedWeekly = localStorage.getItem('splanner_weekly_tasks');
         if (savedWeekly) {
@@ -551,8 +715,22 @@
         } else {
             weeklyTasks = [];
         }
-        
+
+        // Загрузка напоминаний
+        const savedReminders = localStorage.getItem('splanner_reminders');
+        if (savedReminders) {
+            reminders = JSON.parse(savedReminders);
+            checkReminders();
+        } else {
+            reminders = [];
+        }
+
         renderDailyTasks();
+        
+        // Запускаем проверку напоминаний каждую секунду
+        setInterval(checkReminders, 1000);
+        // Обновляем текущее время каждую секунду
+        setInterval(updateCurrentTime, 1000);
     }
 
     function saveDailyTasks() {
@@ -561,6 +739,17 @@
 
     function saveWeeklyTasks() {
         localStorage.setItem('splanner_weekly_tasks', JSON.stringify(weeklyTasks));
+    }
+
+    function saveReminders() {
+        localStorage.setItem('splanner_reminders', JSON.stringify(reminders));
+        // Отправляем в Telegram бот
+        if (tg) {
+            tg.sendData(JSON.stringify({ 
+                action: 'update_reminders', 
+                reminders: reminders 
+            }));
+        }
     }
 
     // ========== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ==========
@@ -590,11 +779,13 @@
         const title = input.value.trim();
 
         if (title) {
+            const now = new Date();
             const newTask = {
                 id: Date.now(),
                 title: title,
                 completed: false,
-                date: new Date().toLocaleDateString()
+                date: now.toLocaleDateString(),
+                createdAt: now.toISOString()
             };
 
             dailyTasks.push(newTask);
@@ -603,7 +794,11 @@
             renderDailyTasks();
 
             if (tg) {
-                tg.sendData(JSON.stringify({ action: 'add_daily', task: newTask }));
+                tg.sendData(JSON.stringify({ 
+                    action: 'add_daily', 
+                    task: newTask,
+                    deviceTime: now.toISOString()
+                }));
             }
         }
     }
@@ -702,21 +897,17 @@
     // ========== НЕДЕЛЬНЫЕ ЗАДАЧИ ==========
     function selectWeekDay(day) {
         currentWeekDay = day;
-        
-        // Подсветка выбранного дня
+
         document.querySelectorAll('.weekday-btn').forEach(btn => {
             btn.classList.remove('active');
         });
         event.target.classList.add('active');
-        
-        // Показываем поле ввода и список
+
         document.getElementById('weeklyTaskInputSection').style.display = 'block';
         document.getElementById('weeklyListView').style.display = 'block';
         document.getElementById('selectedDayTitle').textContent = DAYS[day];
-        
-        // Скрываем статистику
         document.getElementById('weeklyStatsView').style.display = 'none';
-        
+
         renderWeeklyTasks();
     }
 
@@ -730,12 +921,14 @@
         const title = input.value.trim();
 
         if (title) {
+            const now = new Date();
             const newTask = {
                 id: Date.now(),
                 title: title,
                 completed: false,
                 day: currentWeekDay,
-                date: new Date().toLocaleDateString()
+                date: now.toLocaleDateString(),
+                createdAt: now.toISOString()
             };
 
             weeklyTasks.push(newTask);
@@ -744,7 +937,11 @@
             renderWeeklyTasks();
 
             if (tg) {
-                tg.sendData(JSON.stringify({ action: 'add_weekly', task: newTask }));
+                tg.sendData(JSON.stringify({ 
+                    action: 'add_weekly', 
+                    task: newTask,
+                    deviceTime: now.toISOString()
+                }));
             }
         }
     }
@@ -814,23 +1011,19 @@
             return;
         }
 
-        // Сохраняем текущий выбранный день перед переходом в статистику
         selectedDayBeforeStats = currentWeekDay;
 
-        // Скрываем список и показываем статистику
         document.getElementById('weeklyListView').style.display = 'none';
         document.getElementById('weeklyTaskInputSection').style.display = 'none';
         document.getElementById('weeklyStatsView').style.display = 'block';
 
-        // Убираем подсветку с дней
         document.querySelectorAll('.weekday-btn').forEach(btn => {
             btn.classList.remove('active');
         });
 
-        // Собираем статистику по дням
         let totalByDay = {};
         let completedByDay = {};
-        
+
         for (let day = 1; day <= 7; day++) {
             const dayTasks = weeklyTasks.filter(t => t.day === day);
             totalByDay[day] = dayTasks.length;
@@ -843,12 +1036,12 @@
         let statsHtml = '<div style="display: flex; flex-direction: column; gap: 8px;">';
         for (let day = 1; day <= 7; day++) {
             statsHtml += `<div style="display: flex; justify-content: space-between;">
-                <strong>${DAYS[day]}:</strong> 
+                <strong>${DAYS[day]}:</strong>
                 <span>${completedByDay[day]}/${totalByDay[day]}</span>
             </div>`;
         }
         statsHtml += `<div style="display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
-            <strong>Всего:</strong> 
+            <strong>Всего:</strong>
             <span>${completedAll}/${totalAll}</span>
         </div>`;
         statsHtml += '</div>';
@@ -857,19 +1050,15 @@
     }
 
     function backToWeekDays() {
-        // Возвращаемся к списку дней
         document.getElementById('weeklyListView').style.display = 'block';
         document.getElementById('weeklyStatsView').style.display = 'none';
-        
-        // Восстанавливаем выбранный день, если он был
+
         if (selectedDayBeforeStats !== null) {
             currentWeekDay = selectedDayBeforeStats;
-            
-            // Показываем поле ввода
+
             document.getElementById('weeklyTaskInputSection').style.display = 'block';
             document.getElementById('selectedDayTitle').textContent = DAYS[currentWeekDay];
-            
-            // Подсвечиваем соответствующий день
+
             document.querySelectorAll('.weekday-btn').forEach((btn, index) => {
                 const dayNum = index + 1;
                 if (dayNum === currentWeekDay) {
@@ -878,22 +1067,196 @@
                     btn.classList.remove('active');
                 }
             });
-            
-            // Рендерим задачи для этого дня
+
             renderWeeklyTasks();
         } else {
-            // Если не было выбранного дня, просто скрываем поле ввода
             document.getElementById('weeklyTaskInputSection').style.display = 'none';
             document.getElementById('selectedDayTitle').textContent = '';
             document.getElementById('weeklyTasksList').innerHTML = '';
-            
-            // Убираем подсветку с дней
+
             document.querySelectorAll('.weekday-btn').forEach(btn => {
                 btn.classList.remove('active');
             });
         }
+
+        selectedDayBeforeStats = null;
+    }
+
+    // ========== НАПОМИНАНИЯ ==========
+    function showReminderMenu() {
+        document.getElementById('taskDetail').style.display = 'none';
+        document.querySelector('.detail-actions').style.display = 'none';
+        document.getElementById('reminderMenu').style.display = 'block';
+        updateCurrentTime();
+    }
+
+    function hideReminderMenu() {
+        document.getElementById('reminderMenu').style.display = 'none';
+        document.getElementById('taskDetail').style.display = 'block';
+        document.querySelector('.detail-actions').style.display = 'flex';
+    }
+
+    function updateCurrentTime() {
+        const now = new Date();
+        document.getElementById('currentTime').textContent = 
+            now.toLocaleTimeString() + ' ' + now.toLocaleDateString();
+    }
+
+    function selectUnit(unit) {
+        selectedUnit = unit;
+        document.querySelectorAll('.unit-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
         
-        selectedDayBeforeStats = null; // Сбрасываем сохраненный день
+        const input = document.getElementById('customTimeValue');
+        input.placeholder = unit === 'min' ? 'Минуты' : (unit === 'hour' ? 'Часы' : 'Дни');
+    }
+
+    function setReminder(value, unit) {
+        let totalMinutes;
+        let unitText;
+        
+        switch(unit) {
+            case 'min':
+                totalMinutes = value;
+                unitText = value + ' ' + getMinuteWord(value);
+                break;
+            case 'hour':
+                totalMinutes = value * 60;
+                unitText = value + ' ' + getHourWord(value);
+                break;
+            case 'day':
+                totalMinutes = value * 24 * 60;
+                unitText = value + ' ' + getDayWord(value);
+                break;
+            default:
+                return;
+        }
+
+        createReminder(totalMinutes, unitText);
+    }
+
+    function setCustomReminder() {
+        const input = document.getElementById('customTimeValue');
+        const value = parseInt(input.value);
+        
+        if (isNaN(value) || value <= 0) {
+            alert('Введите положительное число');
+            return;
+        }
+
+        setReminder(value, selectedUnit);
+        input.value = '';
+    }
+
+    function createReminder(totalMinutes, unitText) {
+        const now = new Date();
+        const reminderTime = new Date(now.getTime() + totalMinutes * 60 * 1000);
+        
+        const task = currentTaskType === 'daily' 
+            ? dailyTasks.find(t => t.id === currentTaskId)
+            : weeklyTasks.find(t => t.id === currentTaskId);
+
+        if (!task) return;
+
+        const reminder = {
+            id: Date.now(),
+            taskId: currentTaskId,
+            taskType: currentTaskType,
+            taskTitle: task.title,
+            createdAt: now.toISOString(),
+            reminderTime: reminderTime.toISOString(),
+            totalMinutes: totalMinutes,
+            unitText: unitText,
+            sent: false
+        };
+
+        reminders.push(reminder);
+        saveReminders();
+
+        alert(`✅ Напоминание установлено через ${unitText}\nПридет: ${reminderTime.toLocaleString()}`);
+        hideReminderMenu();
+    }
+
+    function checkReminders() {
+        const now = new Date();
+        let updated = false;
+
+        reminders = reminders.filter(reminder => {
+            if (reminder.sent) return false;
+            
+            const reminderTime = new Date(reminder.reminderTime);
+            if (reminderTime <= now) {
+                // Показываем уведомление
+                showReminderNotification(reminder);
+                // Отправляем в Telegram
+                if (tg) {
+                    tg.sendData(JSON.stringify({
+                        action: 'reminder',
+                        reminder: reminder
+                    }));
+                }
+                return false; // Удаляем из списка
+            }
+            return true;
+        });
+
+        if (updated) {
+            saveReminders();
+        }
+    }
+
+    function showReminderNotification(reminder) {
+        // Создаем уведомление
+        const notification = document.createElement('div');
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            padding: 15px 25px;
+            border-radius: var(--radius-m);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            animation: slideDown 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+        `;
+        
+        notification.innerHTML = `
+            <strong>⏰ НАПОМИНАНИЕ!</strong><br>
+            ${reminder.taskTitle}<br>
+            <small>${new Date(reminder.reminderTime).toLocaleString()}</small>
+        `;
+
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+            notification.style.animation = 'slideUp 0.3s ease';
+            setTimeout(() => notification.remove(), 300);
+        }, 5000);
+    }
+
+    // Вспомогательные функции для склонения
+    function getMinuteWord(minutes) {
+        if (minutes % 10 === 1 && minutes % 100 !== 11) return 'минуту';
+        if (minutes % 10 >= 2 && minutes % 10 <= 4 && (minutes % 100 < 10 || minutes % 100 >= 20)) return 'минуты';
+        return 'минут';
+    }
+
+    function getHourWord(hours) {
+        if (hours % 10 === 1 && hours % 100 !== 11) return 'час';
+        if (hours % 10 >= 2 && hours % 10 <= 4 && (hours % 100 < 10 || hours % 100 >= 20)) return 'часа';
+        return 'часов';
+    }
+
+    function getDayWord(days) {
+        if (days % 10 === 1 && days % 100 !== 11) return 'день';
+        if (days % 10 >= 2 && days % 10 <= 4 && (days % 100 < 10 || days % 100 >= 20)) return 'дня';
+        return 'дней';
     }
 
     // ========== ОБЩИЙ ДЕТАЛЬНЫЙ ПРОСМОТР ==========
@@ -901,22 +1264,33 @@
         document.getElementById('dailyListView').style.display = 'none';
         document.getElementById('weeklyListView').style.display = 'none';
         document.getElementById('detailView').classList.add('active');
-        
+        document.getElementById('reminderMenu').style.display = 'none';
+
         document.getElementById('detailTitle').textContent = title;
-        
+
         const detail = document.getElementById('taskDetail');
         detail.innerHTML = `
             <p><strong>Текст:</strong> ${task.title}</p>
-            <p><strong>Статус:</strong> ${task.completed ? 'Выполнена' : 'В процессе'}</p>
+            <p><strong>Статус:</strong> ${task.completed ? '✅ Выполнена' : '⏳ В процессе'}</p>
         `;
-        
+
         const completeBtn = document.getElementById('detailCompleteBtn');
-        completeBtn.textContent = task.completed ? 'Вернуть' : 'Выполнено';
+        completeBtn.textContent = task.completed ? 'Вернуть' : '✅ Выполнено';
+        
+        // Добавляем кнопку напоминания
+        const actions = document.querySelector('.detail-actions');
+        actions.innerHTML = `
+            <button class="detail-btn complete" onclick="detailCompleteTask()" id="detailCompleteBtn">${task.completed ? 'Вернуть' : '✅ Выполнено'}</button>
+            <button class="detail-btn edit" onclick="detailEditTask()">✏️ Изменить</button>
+            <button class="detail-btn delete" onclick="detailDeleteTask()">🗑 Удалить</button>
+            <button class="detail-btn" style="background: var(--accent); color: white; width: 100%; margin-top: 10px;" onclick="showReminderMenu()">⏰ Напомнить</button>
+        `;
     }
 
     function hideDetailView() {
         document.getElementById('detailView').classList.remove('active');
-        
+        document.getElementById('reminderMenu').style.display = 'none';
+
         if (currentTaskType === 'daily') {
             document.getElementById('dailyListView').style.display = 'block';
             renderDailyTasks();
@@ -924,7 +1298,7 @@
             document.getElementById('weeklyListView').style.display = 'block';
             renderWeeklyTasks();
         }
-        
+
         currentTaskId = null;
         currentTaskType = null;
     }
@@ -932,13 +1306,12 @@
     function detailCompleteTask() {
         if (currentTaskType === 'daily') {
             toggleDailyTask(currentTaskId);
-            showDailyTaskDetail(currentTaskId);
+            const task = dailyTasks.find(t => t.id === currentTaskId);
+            if (task) showDetailView('Ежедневная задача', task);
         } else if (currentTaskType === 'weekly') {
             toggleWeeklyTask(currentTaskId);
             const task = weeklyTasks.find(t => t.id === currentTaskId);
-            if (task) {
-                showDetailView(`Задача на ${DAYS[task.day]}`, task);
-            }
+            if (task) showDetailView(`Задача на ${DAYS[task.day]}`, task);
         }
     }
 
@@ -950,15 +1323,14 @@
                 if (task) {
                     task.title = newTitle.trim();
                     saveDailyTasks();
-                    showDailyTaskDetail(currentTaskId);
+                    showDetailView('Ежедневная задача', task);
                 }
             } else if (currentTaskType === 'weekly') {
                 const task = weeklyTasks.find(t => t.id === currentTaskId);
                 if (task) {
                     task.title = newTitle.trim();
                     saveWeeklyTasks();
-                    const updatedTask = weeklyTasks.find(t => t.id === currentTaskId);
-                    showDetailView(`Задача на ${DAYS[updatedTask.day]}`, updatedTask);
+                    showDetailView(`Задача на ${DAYS[task.day]}`, task);
                 }
             }
         }
@@ -976,6 +1348,33 @@
 
     // Инициализация
     loadTasks();
+    updateCurrentTime();
+
+    // Добавляем анимации
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+            to {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+        }
+    `;
+    document.head.appendChild(style);
 </script>
 </body>
 </html>
