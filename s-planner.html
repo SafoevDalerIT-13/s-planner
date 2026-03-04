@@ -60,7 +60,6 @@
             font-size: 15px;
         }
 
-        /* Переключатель режимов (Ежедневные/Недельные) */
         .task-mode-selector {
             display: flex;
             background: var(--surface);
@@ -89,7 +88,6 @@
             font-weight: 600;
         }
 
-        /* Кнопки дней недели */
         .weekdays-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -121,7 +119,6 @@
             border-color: var(--accent);
         }
 
-        /* Секции для разных режимов */
         .daily-section, .weekly-section {
             display: none;
         }
@@ -345,6 +342,7 @@
             display: flex;
             gap: 12px;
             margin-top: 24px;
+            flex-wrap: wrap;
         }
 
         .detail-btn {
@@ -354,6 +352,7 @@
             font-size: 15px;
             font-weight: 500;
             cursor: pointer;
+            flex: 1 1 auto;
         }
 
         .detail-btn.complete {
@@ -369,6 +368,13 @@
         .detail-btn.delete {
             background: var(--danger);
             color: white;
+        }
+
+        .detail-btn.reminder {
+            background: var(--accent);
+            color: white;
+            width: 100%;
+            margin-top: 10px;
         }
 
         .detail-view {
@@ -388,7 +394,6 @@
             display: none;
         }
 
-        /* Стили для меню напоминаний */
         .reminder-menu {
             background: var(--surface);
             border-radius: var(--radius-m);
@@ -424,12 +429,6 @@
         }
 
         .reminder-btn:hover {
-            background: var(--accent);
-            color: white;
-            border-color: var(--accent);
-        }
-
-        .reminder-btn.active {
             background: var(--accent);
             color: white;
             border-color: var(--accent);
@@ -498,6 +497,25 @@
             color: var(--accent);
         }
 
+        .sync-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .sync-status.show {
+            opacity: 1;
+        }
+
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -506,6 +524,28 @@
             to {
                 opacity: 1;
                 transform: translateY(0);
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+            to {
+                opacity: 0;
+                transform: translate(-50%, -20px);
             }
         }
 
@@ -573,7 +613,7 @@
             <button class="weekday-btn" onclick="showWeeklyStats()">Статистика</button>
         </div>
 
-        <!-- Добавление недельной задачи (показывается при выборе дня) -->
+        <!-- Добавление недельной задачи -->
         <div id="weeklyTaskInputSection" style="display: none;">
             <div class="task-input">
                 <input type="text" id="weeklyTaskInput" placeholder="Задача на выбранный день..." onkeypress="if(event.key==='Enter') addWeeklyTask()">
@@ -594,7 +634,7 @@
         </div>
     </div>
 
-    <!-- Детальный просмотр задачи (общий для обоих режимов) -->
+    <!-- Детальный просмотр задачи -->
     <div id="detailView" class="detail-view">
         <div class="detail-header">
             <button class="back-btn" onclick="hideDetailView()">Назад</button>
@@ -603,18 +643,13 @@
 
         <div class="detail-info" id="taskDetail"></div>
 
-        <div class="detail-actions">
-            <button class="detail-btn complete" onclick="detailCompleteTask()" id="detailCompleteBtn">Выполнено</button>
-            <button class="detail-btn edit" onclick="detailEditTask()">Изменить</button>
-            <button class="detail-btn delete" onclick="detailDeleteTask()">Удалить</button>
-        </div>
+        <div class="detail-actions" id="detailActions"></div>
 
-        <!-- Меню напоминаний (изначально скрыто) -->
+        <!-- Меню напоминаний -->
         <div id="reminderMenu" style="display: none;">
             <div class="reminder-menu">
                 <div class="reminder-title">⏰ Напоминание</div>
                 
-                <!-- Быстрые варианты -->
                 <div class="reminder-grid">
                     <button class="reminder-btn" onclick="setReminder(1, 'min')">1 мин</button>
                     <button class="reminder-btn" onclick="setReminder(5, 'min')">5 мин</button>
@@ -626,20 +661,17 @@
                     <button class="reminder-btn" onclick="setReminder(7, 'day')">7 дней</button>
                 </div>
 
-                <!-- Выбор единиц измерения -->
                 <div class="unit-selector">
                     <button class="unit-btn active" onclick="selectUnit('min')">Минуты</button>
                     <button class="unit-btn" onclick="selectUnit('hour')">Часы</button>
                     <button class="unit-btn" onclick="selectUnit('day')">Дни</button>
                 </div>
 
-                <!-- Ручной ввод -->
                 <div class="custom-time-input">
                     <input type="number" id="customTimeValue" placeholder="Свое значение" min="1">
                     <button onclick="setCustomReminder()">Установить</button>
                 </div>
 
-                <!-- Информация -->
                 <div class="reminder-info" id="reminderInfo">
                     Напоминание придет через указанное время<br>
                     <strong>Текущее время:</strong> <span id="currentTime"></span>
@@ -655,6 +687,8 @@
     </div>
 </div>
 
+<div class="sync-status" id="syncStatus">Синхронизация...</div>
+
 <script>
     // Telegram Web App
     const tg = window.Telegram?.WebApp;
@@ -664,17 +698,13 @@
         tg.setHeaderColor('#fafcff');
         tg.setBackgroundColor('#fafcff');
         
-        // Отправляем информацию о времени при запуске
-        const deviceInfo = {
+        // Отправляем init при запуске
+        sendToBot({
             action: 'init',
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             timeOffset: new Date().getTimezoneOffset(),
-            deviceTime: new Date().toISOString(),
-            timestamp: Date.now()
-        };
-        
-        tg.sendData(JSON.stringify(deviceInfo));
-        console.log('Device info sent:', deviceInfo);
+            deviceTime: new Date().toISOString()
+        });
     }
 
     // ========== ДАННЫЕ ==========
@@ -683,10 +713,11 @@
     let reminders = [];
     let currentDailyFilter = 'all';
     let currentTaskId = null;
-    let currentTaskType = null; // 'daily' или 'weekly'
+    let currentTaskType = null;
     let currentWeekDay = null;
     let selectedDayBeforeStats = null;
-    let selectedUnit = 'min'; // Текущая выбранная единица измерения
+    let selectedUnit = 'min';
+    let lastSyncTime = Date.now();
 
     const DAYS = {
         1: 'Понедельник',
@@ -698,9 +729,47 @@
         7: 'Воскресенье'
     };
 
+    // ========== СИНХРОНИЗАЦИЯ С БОТОМ ==========
+    function sendToBot(data) {
+        if (tg) {
+            tg.sendData(JSON.stringify(data));
+            showSyncStatus('Синхронизация...');
+        }
+    }
+
+    function showSyncStatus(text) {
+        const status = document.getElementById('syncStatus');
+        status.textContent = text;
+        status.classList.add('show');
+        setTimeout(() => {
+            status.classList.remove('show');
+        }, 2000);
+    }
+
+    // Получение данных от бота
+    tg?.onEvent('message', function(event) {
+        try {
+            const data = JSON.parse(event.data);
+            if (data.action === 'sync') {
+                if (data.dailyTasks) {
+                    dailyTasks = data.dailyTasks;
+                }
+                if (data.weeklyTasks) {
+                    weeklyTasks = data.weeklyTasks;
+                }
+                if (data.reminders) {
+                    reminders = data.reminders;
+                }
+                renderDailyTasks();
+                showSyncStatus('Синхронизировано');
+            }
+        } catch (e) {
+            console.error('Error parsing message from bot:', e);
+        }
+    });
+
     // ========== ЗАГРУЗКА/СОХРАНЕНИЕ ==========
     function loadTasks() {
-        // Загрузка ежедневных задач
         const savedDaily = localStorage.getItem('splanner_daily_tasks');
         if (savedDaily) {
             dailyTasks = JSON.parse(savedDaily);
@@ -708,7 +777,6 @@
             dailyTasks = [];
         }
 
-        // Загрузка недельных задач
         const savedWeekly = localStorage.getItem('splanner_weekly_tasks');
         if (savedWeekly) {
             weeklyTasks = JSON.parse(savedWeekly);
@@ -716,40 +784,32 @@
             weeklyTasks = [];
         }
 
-        // Загрузка напоминаний
         const savedReminders = localStorage.getItem('splanner_reminders');
         if (savedReminders) {
             reminders = JSON.parse(savedReminders);
-            checkReminders();
         } else {
             reminders = [];
         }
 
         renderDailyTasks();
         
-        // Запускаем проверку напоминаний каждую секунду
         setInterval(checkReminders, 1000);
-        // Обновляем текущее время каждую секунду
         setInterval(updateCurrentTime, 1000);
     }
 
     function saveDailyTasks() {
         localStorage.setItem('splanner_daily_tasks', JSON.stringify(dailyTasks));
+        sendToBot({ action: 'sync_daily', tasks: dailyTasks });
     }
 
     function saveWeeklyTasks() {
         localStorage.setItem('splanner_weekly_tasks', JSON.stringify(weeklyTasks));
+        sendToBot({ action: 'sync_weekly', tasks: weeklyTasks });
     }
 
     function saveReminders() {
         localStorage.setItem('splanner_reminders', JSON.stringify(reminders));
-        // Отправляем в Telegram бот
-        if (tg) {
-            tg.sendData(JSON.stringify({ 
-                action: 'update_reminders', 
-                reminders: reminders 
-            }));
-        }
+        sendToBot({ action: 'sync_reminders', reminders: reminders });
     }
 
     // ========== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ==========
@@ -792,14 +852,6 @@
             saveDailyTasks();
             input.value = '';
             renderDailyTasks();
-
-            if (tg) {
-                tg.sendData(JSON.stringify({ 
-                    action: 'add_daily', 
-                    task: newTask,
-                    deviceTime: now.toISOString()
-                }));
-            }
         }
     }
 
@@ -809,6 +861,7 @@
             task.completed = !task.completed;
             saveDailyTasks();
             renderDailyTasks();
+            sendToBot({ action: 'toggle_daily', taskId: id, completed: task.completed });
         }
     }
 
@@ -816,6 +869,7 @@
         dailyTasks = dailyTasks.filter(t => t.id !== id);
         saveDailyTasks();
         renderDailyTasks();
+        sendToBot({ action: 'delete_daily', taskId: id });
 
         if (currentTaskId === id && currentTaskType === 'daily') {
             hideDetailView();
@@ -837,6 +891,7 @@
         dailyTasks = dailyTasks.filter(t => !t.completed);
         saveDailyTasks();
         renderDailyTasks();
+        sendToBot({ action: 'clear_daily_completed' });
     }
 
     function renderDailyTasks() {
@@ -935,14 +990,6 @@
             saveWeeklyTasks();
             input.value = '';
             renderWeeklyTasks();
-
-            if (tg) {
-                tg.sendData(JSON.stringify({ 
-                    action: 'add_weekly', 
-                    task: newTask,
-                    deviceTime: now.toISOString()
-                }));
-            }
         }
     }
 
@@ -952,6 +999,7 @@
             task.completed = !task.completed;
             saveWeeklyTasks();
             renderWeeklyTasks();
+            sendToBot({ action: 'toggle_weekly', taskId: id, completed: task.completed });
         }
     }
 
@@ -959,6 +1007,7 @@
         weeklyTasks = weeklyTasks.filter(t => t.id !== id);
         saveWeeklyTasks();
         renderWeeklyTasks();
+        sendToBot({ action: 'delete_weekly', taskId: id });
 
         if (currentTaskId === id && currentTaskType === 'weekly') {
             hideDetailView();
@@ -1085,7 +1134,7 @@
     // ========== НАПОМИНАНИЯ ==========
     function showReminderMenu() {
         document.getElementById('taskDetail').style.display = 'none';
-        document.querySelector('.detail-actions').style.display = 'none';
+        document.getElementById('detailActions').style.display = 'none';
         document.getElementById('reminderMenu').style.display = 'block';
         updateCurrentTime();
     }
@@ -1093,7 +1142,7 @@
     function hideReminderMenu() {
         document.getElementById('reminderMenu').style.display = 'none';
         document.getElementById('taskDetail').style.display = 'block';
-        document.querySelector('.detail-actions').style.display = 'flex';
+        document.getElementById('detailActions').style.display = 'flex';
     }
 
     function updateCurrentTime() {
@@ -1169,11 +1218,18 @@
             reminderTime: reminderTime.toISOString(),
             totalMinutes: totalMinutes,
             unitText: unitText,
-            sent: false
+            sent: false,
+            chatId: tg?.initDataUnsafe?.user?.id
         };
 
         reminders.push(reminder);
         saveReminders();
+
+        // Отправляем в бот для сохранения в БД и отправки уведомления
+        sendToBot({
+            action: 'create_reminder',
+            reminder: reminder
+        });
 
         alert(`✅ Напоминание установлено через ${unitText}\nПридет: ${reminderTime.toLocaleString()}`);
         hideReminderMenu();
@@ -1190,14 +1246,12 @@
             if (reminderTime <= now) {
                 // Показываем уведомление
                 showReminderNotification(reminder);
-                // Отправляем в Telegram
-                if (tg) {
-                    tg.sendData(JSON.stringify({
-                        action: 'reminder',
-                        reminder: reminder
-                    }));
-                }
-                return false; // Удаляем из списка
+                // Отправляем в бот
+                sendToBot({
+                    action: 'reminder_triggered',
+                    reminder: reminder
+                });
+                return false;
             }
             return true;
         });
@@ -1208,7 +1262,6 @@
     }
 
     function showReminderNotification(reminder) {
-        // Создаем уведомление
         const notification = document.createElement('div');
         notification.style.cssText = `
             position: fixed;
@@ -1259,7 +1312,7 @@
         return 'дней';
     }
 
-    // ========== ОБЩИЙ ДЕТАЛЬНЫЙ ПРОСМОТР ==========
+    // ========== ДЕТАЛЬНЫЙ ПРОСМОТР ==========
     function showDetailView(title, task) {
         document.getElementById('dailyListView').style.display = 'none';
         document.getElementById('weeklyListView').style.display = 'none';
@@ -1274,16 +1327,12 @@
             <p><strong>Статус:</strong> ${task.completed ? '✅ Выполнена' : '⏳ В процессе'}</p>
         `;
 
-        const completeBtn = document.getElementById('detailCompleteBtn');
-        completeBtn.textContent = task.completed ? 'Вернуть' : '✅ Выполнено';
-        
-        // Добавляем кнопку напоминания
-        const actions = document.querySelector('.detail-actions');
+        const actions = document.getElementById('detailActions');
         actions.innerHTML = `
-            <button class="detail-btn complete" onclick="detailCompleteTask()" id="detailCompleteBtn">${task.completed ? 'Вернуть' : '✅ Выполнено'}</button>
-            <button class="detail-btn edit" onclick="detailEditTask()">✏️ Изменить</button>
-            <button class="detail-btn delete" onclick="detailDeleteTask()">🗑 Удалить</button>
-            <button class="detail-btn" style="background: var(--accent); color: white; width: 100%; margin-top: 10px;" onclick="showReminderMenu()">⏰ Напомнить</button>
+            <button class="detail-btn complete" onclick="detailCompleteTask()" id="detailCompleteBtn">${task.completed ? 'Вернуть' : 'Выполнено'}</button>
+            <button class="detail-btn edit" onclick="detailEditTask()">Изменить</button>
+            <button class="detail-btn delete" onclick="detailDeleteTask()">Удалить</button>
+            <button class="detail-btn reminder" onclick="showReminderMenu()">⏰ Напомнить</button>
         `;
     }
 
@@ -1350,7 +1399,7 @@
     loadTasks();
     updateCurrentTime();
 
-    // Добавляем анимации
+    // Добавляем стили для анимаций
     const style = document.createElement('style');
     style.textContent = `
         @keyframes slideDown {
